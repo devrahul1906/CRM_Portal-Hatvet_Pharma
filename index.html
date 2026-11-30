@@ -1,0 +1,3803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hatvet Pharma - CRM Portal</title>
+  <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --navy: #142D4E;
+      --navy-dark: #0E213A;
+      --teal: #0D9488;
+      --teal-light: #CCFBF1;
+      --bg: #F5F7FA;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --success: #16A34A;
+      --radius: 8px;
+      --shadow: 0 2px 10px rgba(20, 45, 78, 0.06);
+    }
+    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    .svg-icon { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; vertical-align: middle; }
+    .btn-icon-wrap { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* ================= LOGIN SCREEN ================= */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      background: linear-gradient(112deg, var(--navy) 0%, #1B3B66 44%, #F5F7FA 56%, #FFFFFF 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-left {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 48px 28px;
+      color: #fff;
+      position: relative;
+      background-image: radial-gradient(rgba(13, 148, 136, 0.28) 1.5px, transparent 1.5px);
+      background-size: 26px 26px;
+    }
+    .brand-top {
+      position: absolute;
+      top: 28px;
+      left: 34px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--teal);
+      box-shadow: 0 0 12px var(--teal);
+    }
+    .logo-box {
+      background: #fff;
+      padding: 6px 8px;
+      border-radius: 12px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
+      margin-bottom: 24px;
+      text-align: center;
+      border-bottom: 4px solid var(--teal);
+      display: inline-block;
+    }
+    .logo-box img { width: 240px; max-width: 100%; height: auto; display: block; border-radius: 6px; }
+    .login-left h1 { margin: 0 0 10px; font-size: 28px; font-weight: 700; text-align: center; }
+    .tagline { font-size: 12px; letter-spacing: 3px; color: #99F6E4; text-transform: uppercase; font-weight: 600; }
+
+    .login-right {
+      flex: 0.9;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 24px;
+      position: relative;
+    }
+    .login-card {
+      background: var(--card);
+      padding: 36px 32px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 410px;
+      box-shadow: 0 16px 40px rgba(20, 45, 78, 0.1);
+      border: 1px solid var(--border);
+    }
+    .login-card h2 { margin: 0 0 6px; color: var(--navy); font-size: 24px; font-weight: 700; }
+    .login-sub { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+    .pass-wrap { position: relative; }
+    .pass-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: transparent; color: var(--muted); padding: 4px 8px; font-size: 12px; width: auto; margin: 0;
+    }
+    .pass-toggle:hover { color: var(--navy); }
+    .login-footer { position: absolute; bottom: 16px; font-size: 12px; color: var(--muted); text-align: center; }
+
+    /* ================= FORM CONTROLS & BUTTONS ================= */
+    label { display: block; font-size: 12.5px; font-weight: 600; margin: 12px 0 5px; color: #334155; }
+    .req { color: var(--danger); }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      background: #F8FAFC;
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--teal);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+    button {
+      cursor: pointer; border: none; border-radius: var(--radius);
+      padding: 10px 16px; font-size: 13.5px; font-weight: 600; transition: 0.15s;
+    }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-primary { background: var(--navy); color: #fff; width: 100%; margin-top: 20px; }
+    .btn-primary:hover { background: #1D3E6A; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover { background: #0F766E; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-punched-in {
+      background: #E2E8F0 !important;
+      color: #64748B !important;
+      border: 1.5px solid #CBD5E1 !important;
+      opacity: 0.72;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .duty-timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #F0FDFA;
+      color: #0F766E;
+      border: 1px solid #99F6E4;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .duty-timer-pill.completed {
+      background: #EEF2FF;
+      color: #142D4E;
+      border-color: #C7D2FE;
+    }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--navy); color: var(--navy); }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; width: auto; margin-top: 0; }
+    .error-msg { color: var(--danger); font-size: 13px; margin-top: 12px; text-align: center; }
+
+    /* ================= APP SHELL ================= */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 260px;
+      background: var(--navy);
+      color: #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s, transform 0.25s;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 1000;
+    }
+    .sidebar.collapsed { width: 72px; }
+    .sidebar.collapsed .nav-text, .sidebar.collapsed .side-brand-text, .sidebar.collapsed .nav-badge { display: none; }
+    .side-header {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      min-height: 66px;
+    }
+    .side-brand { display: flex; align-items: center; gap: 10px; color: #fff; }
+    .side-logo-img {
+      height: 36px; width: auto; max-width: 72px; object-fit: contain;
+      background: #fff; border-radius: 6px; padding: 2px 3px; flex-shrink: 0;
+    }
+    .sidebar.collapsed .side-header { padding: 14px 8px; justify-content: center; }
+    .sidebar.collapsed .side-logo-img { width: 54px; height: auto; max-width: 100%; }
+
+    .side-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+    .side-item {
+      width: 100%;
+      background: transparent;
+      color: #CBD5E1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: var(--radius);
+      margin-bottom: 4px;
+      text-align: left;
+      font-weight: 500;
+    }
+    .side-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .side-item.active { background: var(--teal); color: #fff; font-weight: 600; }
+    .nav-badge {
+      margin-left: auto; background: #DC2626; color: #fff;
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 12px;
+    }
+    .side-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; flex-shrink: 0; }
+    .side-footer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+
+    .main-wrap {
+      flex: 1;
+      margin-left: 260px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      transition: margin-left 0.2s;
+    }
+    .sidebar.collapsed + .main-wrap { margin-left: 72px; }
+
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .page-title { font-size: 17px; font-weight: 700; color: var(--navy); margin: 0; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-pill {
+      background: #F1F5F9; padding: 6px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 600; color: var(--navy);
+    }
+    .zone-switcher { width: auto; padding: 6px 10px; font-size: 13px; }
+   .content { flex: 1; padding: 20px 22px 44px; max-width: 1400px; width: 100%; margin: 0 auto; }
+    .app-footer {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* ================= CARDS & KPI ================= */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--navy); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card {
+      background: var(--card); border-radius: 12px; padding: 18px;
+      box-shadow: var(--shadow); border: 1px solid var(--border); border-top: 4px solid var(--navy);
+    }
+    .kpi-card.teal { border-top-color: var(--teal); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 28px; font-weight: 800; color: var(--navy); margin: 6px 0 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .dash-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    .zone-bar-row { margin-bottom: 12px; }
+    .zone-bar-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .zone-bar-track { height: 8px; background: #E2E8F0; border-radius: 10px; overflow: hidden; }
+    .zone-bar-fill { height: 100%; background: var(--teal); border-radius: 10px; }
+
+    /* ================= TO DO (GMAIL INBOX STYLE) ================= */
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: box-shadow 0.15s, background 0.15s;
+    }
+    .todo-item:hover {
+      box-shadow: inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0, 0 1px 3px rgba(60,64,67,.18);
+      z-index: 2;
+      position: relative;
+    }
+    .todo-item.done { background: #F2F6FC; }
+    .todo-item:last-child { border-bottom: none; }
+    .todo-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .todo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+    .todo-item.done .todo-dot { background: #CBD5E1; }
+    .todo-text {
+      font-size: 14px; font-weight: 700; color: #0F172A;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .todo-item.done .todo-text { font-weight: 400; color: #475569; }
+    .todo-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .todo-date-col { font-size: 12px; font-weight: 700; color: #0F172A; white-space: nowrap; }
+    .todo-item.done .todo-date-col { font-weight: 400; color: var(--muted); }
+    .todo-actions { display: none; gap: 6px; flex-shrink: 0; }
+    .todo-item:hover .todo-date-col { display: none; }
+    .todo-item:hover .todo-actions { display: flex; }
+    .icon-btn {
+      background: #fff; border: 1px solid var(--border); color: var(--muted);
+      padding: 5px 9px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn.done-btn:hover { border-color: var(--teal); color: var(--teal); background: #F0FDFA; }
+
+    /* ================= DOCTORS DIRECTORY ================= */
+    .filter-bar { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 12px; }
+    .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+    .doc-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: #fff;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .doc-card:hover { border-color: var(--teal); box-shadow: 0 6px 18px rgba(20, 45, 78, 0.08); transform: translateY(-1px); }
+    .doc-card h4 { margin: 0 0 4px; color: var(--navy); font-size: 15px; }
+    .doc-meta { font-size: 12.5px; color: #475569; margin: 3px 0; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-navy { background: #E0E7FF; color: var(--navy); }
+    .badge-teal { background: var(--teal-light); color: #0F766E; }
+    .badge-warn { background: #FEF3C7; color: #92400E; }
+    .badge-danger { background: #FEE2E2; color: #B91C1C; }
+    .doc-actions { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #F1F5F9; flex-wrap: wrap; }
+    .doc-actions a { text-decoration: none; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--muted); }
+
+    /* ================= MAPS & TABLES ================= */
+    .map-box { height: 440px; width: 100%; border-radius: 10px; border: 1px solid var(--border); z-index: 1; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #F8FAFC; font-weight: 600; color: #475569; white-space: nowrap; }
+    tr:hover td { background: #FAFBFD; }
+    .txn-pay-green { color: #16A34A; font-weight: 700; }
+
+    /* ================= MODAL & TABS ================= */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(14, 33, 58, 0.65);
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 2000;
+    }
+    .modal {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 840px;
+      max-height: 92vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin: 14px 0 16px; overflow-x: auto; }
+    .modal-tab { background: transparent; color: var(--muted); padding: 9px 14px; border-radius: 8px 8px 0 0; border-bottom: 2.5px solid transparent; }
+    .modal-tab.active { color: var(--navy); border-bottom-color: var(--teal); font-weight: 700; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+    .summary-box { background: #F8FAFC; border-left: 4px solid var(--navy); padding: 14px; border-radius: 8px; }
+    .summary-box.pay { border-left-color: var(--teal); }
+    .summary-box.out { border-left-color: #D97706; }
+    .summary-box.fy { border-left-color: #2563EB; }
+    .summary-box small { color: var(--muted); display: block; }
+    .summary-box strong { font-size: 16px; color: var(--navy); }
+    .timeline-item { border-left: 3px solid var(--teal); padding: 10px 14px; margin-bottom: 10px; background: #F8FAFC; border-radius: 0 8px 8px 0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .section-divider { border-top: 1px dashed #CBD5E1; margin: 14px 0; padding-top: 12px; }
+
+    /* ================= SKELETON & TOAST ================= */
+    .skeleton {
+      height: 110px; border-radius: 12px;
+      background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+      background-size: 200% 100%; animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .toast-wrap { position: fixed; bottom: 20px; right: 20px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--navy); color: #fff; padding: 12px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2); min-width: 240px;
+      border-left: 4px solid var(--teal);
+    }
+    .toast.error { border-left-color: var(--danger); }
+    .mobile-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; display: none; }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 960px) {
+      .dash-grid, .filter-bar { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .login-wrap { flex-direction: column; background: var(--bg); }
+      .login-left { background: linear-gradient(135deg, var(--navy), #1B3B66); padding: 64px 20px 32px; flex: none; }
+      .login-right { padding: 24px 16px 60px; flex: 1; }
+      .sidebar { transform: translateX(-100%); width: 260px !important; }
+      .sidebar.mobile-open { transform: translateX(0); }
+      .mobile-overlay.show { display: block; }
+      .main-wrap, .sidebar.collapsed + .main-wrap { margin-left: 0; }
+      .form-grid { grid-template-columns: 1fr; }
+      .todo-actions { display: flex; }
+      .todo-date-col { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-left">
+      <div class="brand-top">
+        <span class="brand-dot"></span> HATVET PHARMA PVT. LTD.
+      </div>
+      <div class="logo-box">
+        <img src="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" alt="HATVET" onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';" />
+        <div id="logoFallback" style="display:none;color:var(--navy);font-size:26px;font-weight:800;">
+          HATVET<small style="display:block;font-size:11px;color:var(--muted);font-weight:500;">by Dr. Rajnish Tyagi</small>
+        </div>
+      </div>
+      <h1>Customer Relationship Management</h1>
+      <div class="tagline">SMART &bull; ACCURATE &bull; EFFICIENT</div>
+    </div>
+
+    <div class="login-right">
+      <div class="login-card">
+        <h2>CRM Sign In</h2>
+        <p class="login-sub">Enter your employee credentials to access your workspace.</p>
+
+	<label>Employee ID / Username</label>
+        <input type="text" id="loginUser" placeholder="Enter Employee ID / Username" autocomplete="off" onblur="fetchLoginZones()" />
+
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="loginPass" placeholder="Enter Password" style="padding-right:60px;" autocomplete="new-password" />
+          <button type="button" class="pass-toggle" onclick="togglePassword()">Show</button>
+        </div>
+
+        <label>Zone</label>
+        <select id="loginZone" disabled>
+          <option value="">-- Enter Username First --</option>
+        </select>
+
+        <button class="btn-primary" id="loginBtn" onclick="doLogin()">Sign In</button>
+        <div id="loginErr" class="error-msg"></div>
+      </div>
+
+      <div class="login-footer">
+        &copy; 2026 Hatvet Pharma Pvt. Ltd. | Developed &amp; Maintained by Sharma R.
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="appScreen" class="app-shell hidden">
+    <div id="mobileOverlay" class="mobile-overlay" onclick="toggleSidebar()"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="side-header">
+        <div class="side-brand">
+          <img src="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" alt="Hatvet" class="side-logo-img" />
+          <div class="side-brand-text">
+            <div style="font-size:13.5px;font-weight:700;line-height:1.2;">Hatvet Pharma Pvt. Ltd.</div>
+            <div style="font-size:10px;color:#99F6E4;font-weight:500;margin-top:2px;">Customer Relationship Management</div>
+          </div>
+        </div>
+      </div>
+      <nav id="sideNav" class="side-nav"></nav>
+      <div class="side-footer">
+        <button class="side-item" style="color:#FCA5A5;" onclick="logout()">
+          <span class="side-icon">
+            <svg class="svg-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          </span>
+          <span class="nav-text">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-outline btn-sm btn-icon-wrap" onclick="toggleSidebar()" title="Toggle Menu">
+            <svg class="svg-icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 id="pageTitle" class="page-title">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <select id="adminZoneSelect" class="zone-switcher hidden" onchange="switchAdminZone()">
+            <option value="ALL">All Zones</option>
+            <option value="North">North</option>
+            <option value="South">South</option>
+            <option value="Central">Central</option>
+            <option value="Western">Western</option>
+          </select>
+          <span id="navUserPill" class="user-pill"></span>
+        </div>
+      </header>
+
+      <main class="content">
+	<!-- MODULE 1: DASHBOARD -->
+        <section id="modDashboard" class="hidden">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Registered Clients</div>
+              <div id="kpiDoctors" class="kpi-value">--</div>
+              <div class="kpi-sub">Customer database</div>
+            </div>
+            <div class="kpi-card teal">
+              <div class="kpi-label">Live Field Staff</div>
+              <div id="kpiLiveStaff" class="kpi-value">--</div>
+              <div class="kpi-sub">Active today on map</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Today Interactions</div>
+              <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
+                <div style="flex:1;border-right:1px solid var(--border);padding-right:10px;">
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;">FIELD STAFF</div>
+                  <div id="kpiTodayIntField" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
+                </div>
+                <div style="flex:1;">
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;">OFFICE STAFF</div>
+                  <div id="kpiTodayIntOffice" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
+                </div>
+              </div>
+            </div>
+            <div class="kpi-card teal">
+              <div class="kpi-label">Orders &amp; Payments</div>
+              <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
+                <div style="flex:1;border-right:1px solid var(--border);padding-right:10px;">
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;">FIELD STAFF</div>
+                  <div id="kpiTxnsField" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
+                </div>
+                <div style="flex:1;">
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;">OFFICE STAFF</div>
+                  <div id="kpiTxnsOffice" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Zone-wise Doctor Distribution</h3>
+                <button class="btn-outline btn-sm" onclick="refreshAllData()">Refresh</button>
+              </div>
+              <div id="zoneDistBox"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Today's Attendance Summary</h3>
+                <button class="btn-outline btn-sm" onclick="openModule('modAttendance')">View All</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Staff</th><th>Zone</th><th>In</th><th>Location</th></tr></thead>
+                  <tbody id="dashAttBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Recent Customer Interactions</h3>
+                <button class="btn-outline btn-sm" onclick="openModule('modInteractions')">View All</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Date</th><th>Ledger</th><th>Staff</th><th>Notes</th></tr></thead>
+                  <tbody id="dashIntBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Latest Orders &amp; Payments</h3>
+                <button class="btn-outline btn-sm" onclick="openModule('modOrders')">View All</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Date</th><th>Ledger</th><th>Type</th><th>Value</th></tr></thead>
+                  <tbody id="dashTxnBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 2: DOCTORS DIRECTORY -->
+        <section id="modDoctors" class="hidden">
+          <div class="card">
+            <div class="filter-bar">
+              <input type="text" id="docSearch" placeholder="Search Ledger, Doctor, Mobile, or City..." oninput="resetPageAndRender()" />
+              <select id="filterZone" onchange="resetPageAndRender()"><option value="">All Zones</option></select>
+              <select id="filterState" onchange="resetPageAndRender()"><option value="">All States</option></select>
+              <select id="filterCity" onchange="resetPageAndRender()"><option value="">All Cities</option></select>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadDoctors()">Refresh</button>
+                <button id="exportReportBtn" class="btn-teal btn-sm hidden" onclick="exportReport()">Export</button>
+              </div>
+            </div>
+            <div id="docCount" style="font-size:12.5px;color:var(--muted);"></div>
+            <div id="docList" class="doc-grid"></div>
+            <div id="docPagination" class="pagination hidden">
+              <span id="pageInfo"></span>
+              <div style="display:flex;gap:8px;">
+                <button id="prevPageBtn" class="btn-outline btn-sm" onclick="changePage(-1)">Previous</button>
+                <button id="nextPageBtn" class="btn-outline btn-sm" onclick="changePage(1)">Next</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+	<!-- MODULE: UNREGISTERED DOCTORS (OFFICE STAFF, FIELD STAFF, ADMIN, MANAGER) -->
+        <section id="modUnregistered" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+ 		<h3 class="card-title">Prospective Clients</h3>
+		<div style="font-size:12px;color:var(--muted);margin-top:2px;">Potential clients in your zone not yet added to CRM.</div> 
+             </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="unregSearch" placeholder="Search Clinic, Phone, or Address..." oninput="renderUnregisteredDoctors()" style="width:240px;padding:7px 10px;" />
+                <button class="btn-outline btn-sm" onclick="loadUnregisteredDoctors()">Refresh</button>
+              </div>
+            </div>
+            <div id="unregCount" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;"></div>
+            <div id="unregList" class="doc-grid"></div>
+          </div>
+        </section>
+
+        <!-- MODULE: TO DO (OFFICE STAFF) -->
+        <section id="modTodo" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">My To Do List</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Oldest tasks appear on top. Hover over a task to mark as done.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-outline btn-sm" onclick="exportTodoReport()">Export Report</button>
+                <button class="btn-teal btn-sm btn-icon-wrap" onclick="toggleNewTaskBox(true)">
+                  <svg class="svg-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add New Task
+                </button>
+              </div>
+            </div>
+
+            <div id="newTaskBox" class="hidden" style="background:#F8FAFC;padding:14px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
+              <label style="margin-top:0;">Task Description <span class="req">*</span></label>
+              <textarea id="todoInput" rows="2" placeholder="Write task details or reminder..."></textarea>
+              <label>Reminder Date &amp; Time</label>
+              <input type="datetime-local" id="todoReminder" style="max-width:280px;" />
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button id="saveTodoBtn" class="btn-teal btn-sm" onclick="saveNewTodo()">Save Task</button>
+                <button class="btn-outline btn-sm" onclick="toggleNewTaskBox(false)">Cancel</button>
+              </div>
+            </div>
+
+            <div id="todoListWrap" style="border:1px solid var(--border);border-radius:10px;overflow:hidden;"></div>
+          </div>
+        </section>
+
+        <!-- MODULE: ADD NEW DOCTOR (FIELD STAFF & BDM) -->
+        <section id="modAddDoctor" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">New Doctor Submissions</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Submitted doctors remain pending until approved (Field Staff &rarr; BDM &rarr; Billing, BDM &rarr; Billing).</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadPendingDoctors('mine')">Refresh</button>
+                <button class="btn-teal btn-sm btn-icon-wrap" onclick="openAddDoctorModal()">
+                  <svg class="svg-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add New Doctor
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Dr. Name</th><th>Mobile</th><th>Address</th><th>Documents</th><th>Status</th></tr></thead>
+                <tbody id="fieldPendingBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE: PENDING FOR APPROVAL (BDM / BILLING / ADMIN / MANAGER) -->
+        <section id="modPendingApproval" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Pending for Approval</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Review submissions, verify details, and approve to proceed.</div>
+              </div>
+              <button class="btn-outline btn-sm" onclick="loadPendingDoctors('approval')">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Submitted On</th><th>Zone</th><th>Dr. Name</th><th>Mobile</th><th>Submitted By</th><th>Documents</th><th>Action</th></tr></thead>
+                <tbody id="bdmPendingBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="closeLedgerApprovalCard" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" style="color:var(--danger);">Pending Ledger Closure Requests</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Approving will permanently close the ledger and remove it from Doctors Directory.</div>
+              </div>
+              <button class="btn-outline btn-sm" onclick="loadCloseLedgerRequests()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Zone</th><th>Ledger Name</th><th>Dr. Name</th><th>Reason</th><th>Requested By</th><th>Action</th></tr></thead>
+                <tbody id="closeLedgerReqBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="gpsApprovalCard" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Pending Clinic GPS Updates</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Verify location pin and approve to update clinic GPS in Doctors Directory.</div>
+              </div>
+              <button class="btn-outline btn-sm" onclick="loadPendingGPS()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Zone</th><th>Ledger Name</th><th>Dr. Name</th><th>Location / Map</th><th>Requested By</th><th>Action</th></tr></thead>
+                <tbody id="gpsReqBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE: CLOSED LEDGERS (ADMIN, MANAGER, OFFICE STAFF) -->
+        <section id="modClosedLedgers" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Closed Ledgers Report</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">List of permanently closed doctors. Only Admin can reopen a closed ledger.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-outline btn-sm" onclick="loadClosedLedgers()">Refresh</button>
+                <button class="btn-teal btn-sm" onclick="exportClosedLedgers()">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Closed On</th>
+                    <th>Zone</th>
+                    <th>Ledger Name</th>
+                    <th>Dr. Name</th>
+                    <th>Mobile</th>
+                    <th>Closed By</th>
+                    <th id="closedActionTh" class="hidden">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="closedLedgersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 3: LIVE TRACKING -->
+        <section id="modLiveMap" class="hidden">
+          <div id="fieldGpsCard" class="card hidden">
+            <div class="card-header" style="margin-bottom:0;">
+              <div>
+                <strong>Attendance &amp; Live GPS Tracking</strong>
+                <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span id="gpsBadge" class="badge badge-warn">GPS Standby</span>
+                  <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Waiting for location...</span>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button id="punchInBtn" class="btn-teal btn-sm" onclick="handlePunchInClick()">Punch In</button>
+                <button id="punchOutBtn" class="btn-danger btn-sm" onclick="handlePunchOutClick()">Punch Out</button>
+                <select id="radiusFilter" class="btn-sm" style="width:auto;" onchange="plotFieldMap()">
+                  <option value="5">Within 5 km</option>
+                  <option value="10" selected>Within 10 km</option>
+                  <option value="25">Within 25 km</option>
+                  <option value="50">Within 50 km</option>
+                  <option value="99999">All Zone Doctors</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
+              <button class="btn-outline btn-sm" onclick="refreshMapModule()">Refresh Map</button>
+            </div>
+            <div id="mainMap" class="map-box"></div>
+          </div>
+        </section>
+
+        <!-- MODULE 4: ATTENDANCE -->
+        <section id="modAttendance" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Today's Attendance &amp; Live Location Status</h3>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadAdminData()">Refresh</button>
+                <button class="btn-teal btn-sm" onclick="openDateExport('attendance')">Download Report</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Staff Name</th><th>Zone</th><th>Punch In</th><th>Punch Out</th><th>Location</th></tr></thead>
+                <tbody id="adminAttBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 5: INTERACTIONS -->
+        <section id="modInteractions" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Activity &amp; Reporting (Call / Visit Logs)</h3>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadAdminData()">Refresh</button>
+                <button class="btn-teal btn-sm" onclick="openDateExport('interactions')">Download Report</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date &amp; Time</th><th>Zone</th><th>Ledger Name</th><th>Staff</th><th>Department</th><th>Notes</th></tr></thead>
+                <tbody id="adminRepBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 6: ORDERS & PAYMENTS -->
+        <section id="modOrders" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Orders &amp; Payments Transaction History</h3>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadAdminData()">Refresh</button>
+                <button class="btn-teal btn-sm" onclick="openDateExport('transactions')">Download Report</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Zone</th><th>Ledger Name</th><th>Type</th><th>Amount / Photo</th><th>Remarks</th></tr></thead>
+                <tbody id="adminTxnBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 7: REPORTS -->
+        <section id="modReports" class="hidden">
+          <div class="kpi-grid">
+            <div class="card">
+              <h3 class="card-title">Doctors Directory + Last 3 Interactions</h3>
+              <p style="font-size:13px;color:var(--muted);">Export complete directory with last 3 interactions, last order, and last payment.</p>
+              <button class="btn-teal btn-sm" onclick="exportReport()">Export Doctors CSV</button>
+            </div>
+            <div id="attReportCard" class="card">
+              <h3 class="card-title">Staff Attendance Report</h3>
+              <p style="font-size:13px;color:var(--muted);">Export date-range attendance with Punch In, Punch Out, and Location.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('attendance')">Select Date &amp; Export</button>
+            </div>
+            <div class="card">
+              <h3 class="card-title">Calls &amp; Visits Activity Report</h3>
+              <p style="font-size:13px;color:var(--muted);">Export date-range interaction logs across Office &amp; Field staff.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('interactions')">Select Date &amp; Export</button>
+            </div>
+            <div class="card">
+              <h3 class="card-title">Orders &amp; Payments Report</h3>
+              <p style="font-size:13px;color:var(--muted);">Export date-range transaction records and Drive photo attachment links.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('transactions')">Select Date &amp; Export</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 8: SETTINGS -->
+        <section id="modSettings" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">User &amp; Access Management</h3>
+              <span class="badge badge-teal">Passwords Protected</span>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
+              Tip: Run <code>hashAllExistingPasswords</code> once in Google Apps Script to convert plain-text passwords to SHA-256 hashes.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Allowed Zones</th><th>Password Status</th></tr></thead>
+                <tbody id="settingsUsersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+	</main>
+      	<footer class="app-footer">
+        &copy; 2026 Hatvet Pharma Pvt. Ltd. | Developed &amp; Maintained by Sharma R.
+      </footer>
+    </div>  
+  </div>
+
+  <!-- ADD NEW DOCTOR MODAL (FIELD STAFF & BDM) -->
+  <div id="addDocModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:600px;">
+      <div class="card-header">
+        <h3 class="card-title">Add New Doctor (For Approval)</h3>
+        <button class="btn-outline btn-sm" onclick="closeAddDoctorModal()">Close</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label>Dr. Name <span class="req">*</span></label>
+          <input type="text" id="newDrName" placeholder="Enter doctor full name" />
+        </div>
+        <div>
+          <label>Mobile No <span class="req">*</span></label>
+          <input type="text" id="newDrMobile" placeholder="Enter 10-digit mobile number" />
+        </div>
+      </div>
+      <label>Email ID</label>
+      <input type="email" id="newDrEmail" placeholder="Enter email address (optional)" />
+
+      <label>Address <span class="req">*</span></label>
+      <textarea id="newDrAddress" rows="2" placeholder="Enter complete clinic / hospital address with PIN code"></textarea>
+
+      <div class="form-grid">
+        <div>
+          <label>City</label>
+          <input type="text" id="newDrCity" placeholder="City" />
+        </div>
+        <div>
+          <label>State</label>
+          <input type="text" id="newDrState" placeholder="State" />
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <strong style="font-size:13px;color:var(--navy);">Mandatory Documents (Upload any 2 of 3) <span class="req">*</span></strong>
+        <div class="form-grid">
+          <div>
+            <label>Document 1 Type <span class="req">*</span></label>
+            <select id="doc1Type">
+              <option value="Visiting Card">Visiting Card</option>
+              <option value="Prescription Pad">Prescription Pad</option>
+              <option value="VCI Certificate">VCI Certificate</option>
+            </select>
+            <input type="file" id="doc1File" accept="image/*,.pdf" style="margin-top:6px;" />
+          </div>
+          <div>
+            <label>Document 2 Type <span class="req">*</span></label>
+            <select id="doc2Type">
+              <option value="Prescription Pad">Prescription Pad</option>
+              <option value="Visiting Card">Visiting Card</option>
+              <option value="VCI Certificate">VCI Certificate</option>
+            </select>
+            <input type="file" id="doc2File" accept="image/*,.pdf" style="margin-top:6px;" />
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label>Upload GSTIN <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
+          <input type="file" id="gstinFile" accept="image/*,.pdf" />
+        </div>
+      </div>
+
+      <button id="submitNewDocBtn" class="btn-primary" onclick="submitNewDoctor()">Submit for Approval</button>
+    </div>
+  </div>
+
+	<!-- UNREGISTERED DOCTOR PROFILE MODAL -->
+  <div id="unregProfileModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:520px;">
+      <div class="card-header">
+        <div>
+          <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span>
+          <h3 id="upName" style="margin:2px 0 0;color:var(--navy);font-size:17px;"></h3>
+        </div>
+        <button class="btn-outline btn-sm" onclick="closeUnregProfile()">Close</button>
+      </div>
+
+      <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.7;">
+        <div><strong>Clinic / Doctor Name:</strong> <span id="upClinic"></span></div>
+        <div><strong>Contact No:</strong> <span id="upPhone"></span></div>
+        <div><strong>Full Address:</strong> <span id="upAddress"></span></div>
+        <div><strong>State:</strong> <span id="upState"></span></div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+        <button id="upAddCrmBtn" class="btn-teal btn-sm" onclick="openAddCrmFromUnreg()">+ Add to CRM</button>
+        <a id="upDirBtn" class="btn-outline btn-sm btn-icon-wrap hidden" style="text-decoration:none;color:var(--navy);" href="#" target="_blank">
+          <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          Get Direction
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEW & APPROVE DOCTOR MODAL (BDM / BILLING / ADMIN) -->
+  <div id="approveDocModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:620px;">
+      <div class="card-header">
+        <h3 class="card-title">Review &amp; Approve New Doctor</h3>
+        <button class="btn-outline btn-sm" onclick="closeApproveModal()">Close</button>
+      </div>
+      <div id="appDocMeta" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+      <div id="appDocLinks" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+
+      <div id="appLedgerWrap">
+        <label>Ledger Name <span class="req">* (Mandatory to Create Doctor)</span></label>
+        <input type="text" id="appLedgerName" placeholder="Enter official Ledger Name (e.g. ABC PET CLINIC (ID-XXXX))" style="border-color:var(--teal);" />
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label>Dr. Name <span class="req">*</span></label>
+          <input type="text" id="appDrName" />
+        </div>
+        <div>
+          <label>Mobile No <span class="req">*</span></label>
+          <input type="text" id="appMobile" />
+        </div>
+      </div>
+      <label>Email ID</label>
+      <input type="text" id="appEmail" />
+      <label>Address <span class="req">*</span></label>
+      <textarea id="appAddress" rows="2"></textarea>
+      <div class="form-grid">
+        <div>
+          <label>City</label>
+          <input type="text" id="appCity" />
+        </div>
+        <div>
+          <label>State</label>
+          <input type="text" id="appState" />
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+        <button id="confirmApproveBtn" class="btn-teal" style="flex:1;" onclick="confirmApproveDoctor()">Approve &amp; Create Doctor</button>
+        <button id="confirmRejectBtn" class="btn-danger" onclick="confirmRejectDoctor()">Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TODO REMINDER POPUP MODAL -->
+  <div id="todoReminderModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:460px;">
+      <div class="card-header">
+        <h3 class="card-title" style="color:var(--danger);">Pending To Do Reminder</h3>
+        <button class="btn-outline btn-sm" onclick="closeTodoReminder()">Close</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">You have pending To-Do tasks that were scheduled for today or previous dates:</p>
+      <div id="todoReminderList" style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="btn-teal btn-sm" onclick="closeTodoReminder(); openModule('modTodo');">Go to To Do List</button>
+        <button class="btn-outline btn-sm" onclick="closeTodoReminder()">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TODO TASK DETAIL MODAL -->
+  <div id="todoDetailModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:500px;">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <h3 class="card-title">Task Details</h3>
+          <span id="tdStatusBadge" class="badge badge-warn">Pending</span>
+        </div>
+        <button class="btn-outline btn-sm" onclick="closeTodoDetail()">Close</button>
+      </div>
+
+      <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Task Description</div>
+        <div id="tdTaskText" style="font-size:15px;font-weight:600;color:var(--navy);line-height:1.5;white-space:pre-wrap;"></div>
+      </div>
+
+      <div class="summary-grid" style="margin:0 0 16px;">
+        <div class="summary-box">
+          <small>Close By (Reminder Date &amp; Time)</small>
+          <strong id="tdReminder" style="font-size:14px;">Not Set</strong>
+        </div>
+        <div class="summary-box pay">
+          <small>Added On</small>
+          <strong id="tdCreated" style="font-size:14px;">-</strong>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="tdDoneBtn" class="btn-teal btn-sm" onclick="toggleTodoFromDetail()">Mark as Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOSE LEDGER REASON MODAL -->
+  <div id="closeLedgerModal" class="modal-bg hidden" style="z-index:2400;">
+    <div class="modal" style="max-width:460px;">
+      <div class="card-header">
+        <h3 class="card-title" style="color:var(--danger);">Request to Close Ledger</h3>
+        <button class="btn-outline btn-sm" onclick="closeCloseLedgerModal()">Close</button>
+      </div>
+      <div id="clLedgerInfo" style="font-size:13px;color:var(--navy);font-weight:600;margin-bottom:10px;"></div>
+      <label>Reason / Remarks for Closing Ledger <span class="req">*</span></label>
+      <textarea id="closeLedgerReason" rows="3" placeholder="Mention why this ledger needs to be closed..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button id="submitCloseLedgerBtn" class="btn-danger btn-sm" onclick="submitCloseLedgerRequest()">Submit for Manager Approval</button>
+        <button class="btn-outline btn-sm" onclick="closeCloseLedgerModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CONFIRMATION MODAL -->
+  <div id="customConfirmModal" class="modal-bg hidden" style="z-index:2500;">
+    <div class="modal" style="max-width:400px;padding:24px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div id="ccIconWrap" style="width:40px;height:40px;border-radius:10px;background:#FEE2E2;color:var(--danger);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div>
+          <h3 id="ccTitle" style="margin:0;font-size:16px;color:var(--navy);">Confirm Action</h3>
+          <div id="ccMsg" style="font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4;">Are you sure?</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+        <button id="ccCancelBtn" class="btn-outline btn-sm">Cancel</button>
+        <button id="ccOkBtn" class="btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+	<!-- STATIONARY LOCATION ALERT MODAL -->
+<div id="stationaryAlertModal" class="modal-bg hidden" style="z-index:2600;">
+  <div class="modal" style="max-width:440px;padding:24px;">
+    <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;">
+      <div style="width:42px;height:42px;border-radius:10px;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div>
+        <h3 style="margin:0;font-size:16px;color:var(--navy);">Stationary Location Alert</h3>
+        <p style="font-size:13.5px;color:#475569;margin:6px 0 0;line-height:1.5;">
+          Our system has detected that your GPS location has remained unchanged for over <strong>40 minutes</strong> since your last movement. Please proceed with your scheduled field visits or update your visit report if you are currently in a meeting.
+        </p>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;">
+      <button class="btn-teal btn-sm" onclick="acknowledgeStationaryAlert()">Acknowledge</button>
+    </div>
+  </div>
+</div>
+
+  <!-- DATE RANGE EXPORT MODAL -->
+  <div id="dateExportModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:400px;">
+      <div class="card-header">
+        <h3 id="dateExportTitle" class="card-title">Download Report</h3>
+        <button class="btn-outline btn-sm" onclick="closeDateExport()">Close</button>
+      </div>
+      <label>From Date</label>
+      <input type="date" id="exportFromDate" />
+      <label>To Date</label>
+      <input type="date" id="exportToDate" />
+      <div id="exportStaffWrap" class="hidden">
+        <label>Select Staff Name</label>
+        <select id="exportStaffSelect">
+          <option value="ALL">All Field Staff</option>
+        </select>
+      </div>
+      <button id="confirmDateExportBtn" class="btn-primary" onclick="runDateExport()">Download CSV</button>
+    </div>
+  </div>
+
+  <!-- DOCTOR PROFILE MODAL (COMBINED INTERACTIONS + ORDERS/PAYMENTS TAB) -->
+  <div id="kundaliModal" class="modal-bg hidden">
+    <div class="modal">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div>
+          <h3 id="kLedger" style="margin:0;color:var(--navy);font-size:18px;"></h3>
+          <div id="kDrName" style="color:var(--muted);font-size:13.5px;margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-teal btn-sm" onclick="exportSingleDoctorReport()">Export Report</button>
+          <button class="btn-outline btn-sm" onclick="closeModal()">Close</button>
+        </div>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" onclick="openProfileTab('pTabOverview', this)">Overview &amp; Contact</button>
+        <button class="modal-tab" onclick="openProfileTab('pTabActivity', this)">Interactions, Orders &amp; Payments</button>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <div id="pTabOverview">
+        <div id="kContact" style="font-size:13.5px;line-height:1.6;background:#F8FAFC;padding:14px;border-radius:10px;border:1px solid var(--border);"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center;">
+          <div id="editContactWrap" class="hidden">
+            <button class="btn-outline btn-sm btn-icon-wrap" onclick="toggleEditContact(true)">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Edit Contact Details
+            </button>
+          </div>
+          <div id="closeLedgerWrap" class="hidden" style="display:inline-flex;align-items:center;gap:8px;">
+            <button id="closeLedgerBtn" class="btn-danger btn-sm" onclick="openCloseLedgerModal()">Close Ledger</button>
+            <span id="closeLedgerPendingBadge" class="badge badge-warn hidden">Pending for Manager Approval</span>
+          </div>
+          <div id="clinicGpsWrap" class="hidden" style="display:inline-flex;align-items:center;gap:8px;">
+            <button id="updateGpsBtn" class="btn-teal btn-sm btn-icon-wrap" onclick="updateClinicGPS()">
+              <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              Update Exact Clinic GPS
+            </button>
+            <span id="gpsPendingBadge" class="badge badge-warn hidden">GPS Update Pending (Manager)</span>
+          </div>
+        </div>
+
+        <div id="editContactBox" class="card hidden" style="background:#F8FAFC;margin-top:12px;">
+          <strong>Update Contact Details</strong>
+          <label>Mobile Number</label>
+          <input type="text" id="editMobile" placeholder="Enter mobile number" />
+          <label>Email Address</label>
+          <input type="text" id="editEmail" placeholder="Enter email address" />
+          <label>Billing Address</label>
+          <textarea id="editAddress" rows="2" placeholder="Enter billing address"></textarea>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button id="saveContactBtn" class="btn-teal btn-sm" onclick="saveDoctorContact()">Save Changes</button>
+            <button class="btn-outline btn-sm" onclick="toggleEditContact(false)">Cancel</button>
+          </div>
+        </div>
+
+	<div id="kSummaryGrid" class="summary-grid">
+          <div class="summary-box">
+            <small>Last Order</small>
+            <strong id="kLastOrder">No Orders Recorded</strong>
+            <small id="kLastOrderDate"></small>
+          </div>
+          <div class="summary-box pay">
+            <small>Last Payment</small>
+            <strong id="kLastPay">No Payments Recorded</strong>
+            <small id="kLastPayDate"></small>
+          </div>
+          <div class="summary-box out">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <small>Outstanding</small>
+              <button id="editOutBtn" class="btn-outline btn-sm hidden" style="padding:2px 8px;font-size:11px;" onclick="toggleEditOutstanding(true)">Edit</button>
+            </div>
+            <strong id="kOutstanding">INR 0</strong>
+            <div id="editOutBox" class="hidden" style="margin-top:8px;display:flex;gap:6px;align-items:center;">
+              <input type="number" id="editOutInput" placeholder="Enter amount" style="padding:5px 8px;font-size:13px;" />
+              <button id="saveOutBtn" class="btn-teal btn-sm" style="padding:5px 10px;" onclick="saveOutstanding()">Save</button>
+              <button class="btn-outline btn-sm" style="padding:5px 8px;" onclick="toggleEditOutstanding(false)">X</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="kBusinessGrid" class="summary-grid">
+          <div class="summary-box fy">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <small>Last Financial Year Business</small>
+              <button id="editLastFYBtn" class="btn-outline btn-sm hidden" style="padding:2px 8px;font-size:11px;" onclick="toggleEditLastFY(true)">Edit</button>
+            </div>
+            <strong id="kLastFY">INR 0</strong>
+            <div id="editLastFYBox" class="hidden" style="margin-top:8px;display:flex;gap:6px;align-items:center;">
+              <input type="number" id="editLastFYInput" placeholder="Enter amount" style="padding:5px 8px;font-size:13px;" />
+              <button id="saveLastFYBtn" class="btn-teal btn-sm" style="padding:5px 10px;" onclick="saveLastFY()">Save</button>
+              <button class="btn-outline btn-sm" style="padding:5px 8px;" onclick="toggleEditLastFY(false)">X</button>
+            </div>
+          </div>
+          	<div class="summary-box pay">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <small>Current Financial Year Business</small>
+              <button id="editCurrFYBtn" class="btn-outline btn-sm hidden" style="padding:2px 8px;font-size:11px;" onclick="toggleEditCurrFY(true)">Edit</button>
+            </div>
+            <strong id="kCurrentFY">INR 0</strong>
+            <div id="editCurrFYBox" class="hidden" style="margin-top:8px;display:flex;gap:6px;align-items:center;">
+              <input type="number" id="editCurrFYInput" placeholder="Enter amount" style="padding:5px 8px;font-size:13px;" />
+              <button id="saveCurrFYBtn" class="btn-teal btn-sm" style="padding:5px 10px;" onclick="saveCurrFY()">Save</button>
+              <button class="btn-outline btn-sm" style="padding:5px 8px;" onclick="toggleEditCurrFY(false)">X</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: COMBINED INTERACTIONS + ORDERS & PAYMENTS -->
+      <div id="pTabActivity" class="hidden">
+        <div class="card" style="background:#F8FAFC;">
+          <strong id="interactionHeading" style="color:var(--navy);">+ Log New Call / Visit Report</strong>
+
+          <!-- Office Staff Call Mode -->
+          <select id="callMode" class="hidden" style="margin-top:10px;">
+            <option value="Phone Call">Phone Call</option>
+            <option value="WhatsApp Call">WhatsApp Call</option>
+            <option value="WhatsApp Text">WhatsApp Text</option>
+          </select>
+
+          <!-- Field Staff Met With -->
+          <select id="metWith" class="hidden" style="margin-top:10px;" onchange="toggleMetName()">
+            <option value="Doctor">Met With: Doctor</option>
+            <option value="Assistant">Met With: Assistant</option>
+            <option value="Office Staff">Met With: Office Staff</option>
+            <option value="Not Met">Not Met</option>
+          </select>
+
+          <input type="text" id="metPersonName" class="hidden" placeholder="Mention Name (Mandatory)" style="margin-top:8px;" />
+          <textarea id="newNote" rows="2" placeholder="Enter discussion summary, feedback, or follow-up details..." style="margin-top:8px;"></textarea>
+
+          <!-- Record Order or Payment (Inside Same Card) -->
+          <div id="orderPayBlock" class="section-divider">
+            <strong style="color:var(--navy);font-size:13.5px;">+ Record Order or Payment <span id="orderPayReqMark" class="req">*</span></strong>
+            <div style="margin-top:8px;">
+              <select id="txnType" onchange="toggleTxnFields()">
+                <option value="">-- Select Order / Payment Status --</option>
+                <option value="Order">Order</option>
+                <option value="Payment">Payment</option>
+                <option value="Order & Payment Both">Order &amp; Payment Both</option>
+                <option value="No Order / No Payment">No Order / No Payment</option>
+              </select>
+            </div>
+
+            <!-- Single Order or Payment Inputs -->
+            <div id="txnSingleWrap" class="form-grid hidden">
+              <input type="number" id="txnAmount" class="hidden" placeholder="Amount (INR)" />
+              <input type="file" id="txnAttachment" accept="image/*" capture="environment" class="hidden" />
+            </div>
+
+            <!-- Both Order & Payment Inputs -->
+            <div id="txnBothWrap" class="hidden" style="margin-top:8px;">
+              <div class="form-grid">
+                <div>
+                  <label style="margin-top:0;">Order <span class="req">*</span></label>
+                  <input type="number" id="txnOrderAmount" class="hidden" placeholder="Order Amount (INR)" />
+                  <input type="file" id="txnOrderAttachment" accept="image/*" capture="environment" class="hidden" />
+                </div>
+                <div>
+                  <label style="margin-top:0;">Payment <span class="req">*</span></label>
+                  <input type="number" id="txnPayAmount" class="hidden" placeholder="Payment Amount (INR)" />
+                  <input type="file" id="txnPayAttachment" accept="image/*" capture="environment" class="hidden" />
+                </div>
+              </div>
+            </div>
+
+            <input type="text" id="txnRemarks" class="hidden" placeholder="Remarks / Invoice No. / Payment Mode" style="margin-top:8px;" />
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <button id="interactionBtn" class="btn-teal btn-sm" onclick="saveCombinedActivity()">Save Report</button>
+          </div>
+        </div>
+
+        <h4 style="margin:14px 0 10px;color:var(--navy);">Interaction Timeline (Latest First)</h4>
+        <div id="kInteractions"></div>
+
+        <h4 style="margin:18px 0 10px;color:var(--navy);">Orders &amp; Payments History</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Amount / Photo</th><th>Remarks</th></tr></thead>
+            <tbody id="kTxns"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ============================================================
+    // GOOGLE APPS SCRIPT WEB APP URL
+    // ============================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbyfO3zWHOHbEoUbY9Uv1aynajhgCL5gW2Hhe6RKxgLMnnBpCUDEeX-JArnDvSrD0UwY/exec";
+
+    const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+    const MAP_ATTRIBUTION = "Tiles &copy; Esri";
+
+    const SVG = {
+      dashboard: '<svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>',
+      doctors: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      userPlus: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
+      checkSquare: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+      clipboard: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>',
+      archive: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
+      mapPin: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      clock: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      phone: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+      card: '<svg class="svg-icon" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
+      chart: '<svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+      settings: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      navArrow: '<svg class="svg-icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>',
+      check: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+    };
+
+    let currentUser = null;
+    let activeZone = "";
+    let sessionToken = "";
+    let allDoctors = [];
+    let unregisteredDoctors = [];
+    let selectedUnregDoc = null;
+    let selectedUnregRef = "";
+    let filteredDoctors = [];
+    let currentPage = 1;
+    const PAGE_SIZE = 24;
+
+    let adminCache = { attendance: [], interactions: [], txns: [], stats: {}, users: [] };
+    let pendingCache = [];
+    let selectedPendingReq = null;
+    let selectedDoc = null;
+    let selectedDocInts = [];
+    let selectedDocTxns = [];
+    let myLat = null, myLng = null;
+    let mainMapObj = null, mapMarkers = [];
+    let gpsInterval = null;
+    let pendingExportType = "";
+    let todoReminderShown = false;
+    let todoCache = [];
+    let activeTodoDetail = null;
+    let closedLedgersCache = [];
+    let isPunchedInToday = false;
+const STATIONARY_LIMIT_MS = 40 * 60 * 1000; // 40 mins
+const MOVEMENT_THRESHOLD_KM = 0.4; // 400 meters
+let lastMovedLat = null, lastMovedLng = null, lastMovedTime = null;
+let stationaryCheckInterval = null, stationaryAlertActive = false;
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg, isError = false) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast" + (isError ? " error" : "");
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+	function showConfirm(title, message, okText = "Confirm", isDanger = true) {
+      return new Promise(resolve => {
+        const modal = document.getElementById("customConfirmModal");
+        const okBtn = document.getElementById("ccOkBtn");
+        const cancelBtn = document.getElementById("ccCancelBtn");
+        const iconWrap = document.getElementById("ccIconWrap");
+
+        document.getElementById("ccTitle").textContent = title || "Confirmation Required";
+        document.getElementById("ccMsg").textContent = message || "Please confirm whether you would like to proceed with this action.";
+        okBtn.textContent = okText || "Confirm";
+        cancelBtn.textContent = "Cancel";
+        okBtn.className = (isDanger ? "btn-danger" : "btn-teal") + " btn-sm";
+        iconWrap.style.background = isDanger ? "#FEE2E2" : "var(--teal-light)";
+        iconWrap.style.color = isDanger ? "var(--danger)" : "var(--teal)";
+
+        modal.classList.remove("hidden");
+
+        const cleanup = (val) => {
+          modal.classList.add("hidden");
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+      });
+    }
+
+    function togglePassword() {
+      const inp = document.getElementById("loginPass");
+      const btn = document.querySelector(".pass-toggle");
+      if (inp.type === "password") { inp.type = "text"; btn.textContent = "Hide"; }
+      else { inp.type = "password"; btn.textContent = "Show"; }
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById("sidebar");
+      const ov = document.getElementById("mobileOverlay");
+      if (window.innerWidth <= 820) {
+        sb.classList.toggle("mobile-open");
+        ov.classList.toggle("show");
+      } else {
+        sb.classList.toggle("collapsed");
+      }
+      if (mainMapObj) setTimeout(() => mainMapObj.invalidateSize(), 260);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function apiCall(payload) {
+      const body = { ...payload };
+      if (sessionToken && !body.sessionToken) {
+        body.sessionToken = sessionToken;
+      }
+      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(body) });
+      if (!res.ok) throw new Error("Network error");
+      const data = await res.json();
+      if (data && data.status === "error" && /unauthorized session/i.test(String(data.message || ""))) {
+        sessionToken = "";
+      }
+      return data;
+    }
+	
+	async function fetchLoginZones() {
+      const username = document.getElementById("loginUser").value.trim();
+      const zSel = document.getElementById("loginZone");
+      if (!username) {
+        zSel.innerHTML = '<option value="">-- Enter Username First --</option>';
+        zSel.disabled = true;
+        return;
+      }
+
+      zSel.innerHTML = '<option value="">Loading zones...</option>';
+      zSel.disabled = true;
+
+      try {
+        const res = await apiCall({ action: "getUserZones", username });
+        const zones = (res && res.status === "success" && Array.isArray(res.zones)) ? res.zones : [];
+        if (zones.length) {
+          zSel.innerHTML = zones.map(z =>
+            `<option value="${escHtml(z)}">${z === "ALL" ? "All Zones (Admin / Manager / Billing)" : escHtml(z)}</option>`
+          ).join("");
+          zSel.disabled = false;
+        } else {
+          zSel.innerHTML = '<option value="">No zones assigned / Invalid user</option>';
+          zSel.disabled = true;
+        }
+      } catch (e) {
+        zSel.innerHTML = '<option value="">Unable to load zones</option>';
+        zSel.disabled = true;
+      }
+    }
+
+async function doLogin() {
+      const username = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value.trim();
+      const zone = document.getElementById("loginZone").value;
+      const errEl = document.getElementById("loginErr");
+      const btn = document.getElementById("loginBtn");
+
+      if (!username || !password) {
+        errEl.textContent = "Please enter both username and password.";
+        return;
+      }
+      if (!zone) {
+        errEl.textContent = "Please enter a valid username to load your allowed zone.";
+        return;
+      }
+      errEl.textContent = "";
+      btn.textContent = "Signing in...";
+      btn.disabled = true;
+
+      try {
+        const res = await apiCall({ action: "login", username, password, zone });
+        if (res.status === "success") {
+          sessionToken = res.sessionToken || "";
+          currentUser = res.user;
+          activeZone = res.user.zone;
+          initApp();
+          showToast("Welcome back, " + currentUser.name);
+        } else {
+          errEl.textContent = res.message || "Authentication failed.";
+        }
+      } catch (e) {
+        errEl.textContent = "Unable to connect to server. Verify Web App URL.";
+      }
+      btn.textContent = "Sign In";
+      btn.disabled = false;
+    }
+
+    function initApp() {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("navUserPill").textContent = `${currentUser.name} (${currentUser.role} | ${activeZone})`;
+
+      const isAdmin = (currentUser.role === "Admin" || currentUser.role === "Manager");
+      const isField = (currentUser.role === "Field Staff");
+      const isBilling = (currentUser.role === "Billing");
+
+      document.getElementById("exportReportBtn").classList.toggle("hidden", isField);
+      document.getElementById("attReportCard").classList.toggle("hidden", !isAdmin);
+      document.getElementById("fieldGpsCard").classList.toggle("hidden", !isField);
+
+	const navItems = [];
+      const zSel = document.getElementById("adminZoneSelect");
+      const permitted = Array.isArray(currentUser.permittedZones) && currentUser.permittedZones.length
+        ? currentUser.permittedZones
+        : (currentUser.allowedZones === "ALL" ? ["ALL", "North", "South", "Central", "Western"] : [activeZone]);
+
+      function applyPermittedZonesDropdown() {
+        if (permitted.length > 1) {
+          zSel.innerHTML = permitted.map(z =>
+            `<option value="${escHtml(z)}">${z === "ALL" ? "All Zones" : escHtml(z)}</option>`
+          ).join("");
+          zSel.value = permitted.includes(activeZone) ? activeZone : permitted[0];
+          zSel.classList.remove("hidden");
+        } else {
+          zSel.classList.add("hidden");
+        }
+      }
+
+      if (isAdmin) {
+        applyPermittedZonesDropdown();
+        navItems.push(
+          { id: "modDashboard", label: "Dashboard", icon: SVG.dashboard },
+          { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
+          { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard },
+          { id: "modClosedLedgers", label: "Closed Ledgers", icon: SVG.archive },
+          { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
+          { id: "modAttendance", label: "Attendance", icon: SVG.clock },
+          { id: "modInteractions", label: "Interactions", icon: SVG.phone },
+          { id: "modOrders", label: "Orders & Payments", icon: SVG.card },
+          { id: "modReports", label: "Reports", icon: SVG.chart },
+          { id: "modSettings", label: "Settings", icon: SVG.settings }
+        );
+      } else if (isBilling) {
+        applyPermittedZonesDropdown();
+        navItems.push(
+          { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
+          { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard }
+        );
+		} else if (isField) {
+        zSel.classList.add("hidden");
+        document.getElementById("fieldGpsCard").classList.remove("hidden");
+        document.getElementById("mapCardTitle").textContent = "Nearby Doctors Map";
+        navItems.push(
+          { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
+          { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
+	  { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus }
+        );
+      } else {
+	zSel.classList.add("hidden");
+        navItems.push(
+          { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
+	  { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modTodo", label: "To Do", icon: SVG.checkSquare },
+          { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus },
+          { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard },
+          { id: "modClosedLedgers", label: "Closed Ledgers", icon: SVG.archive },
+          { id: "modInteractions", label: "Interactions", icon: SVG.phone },
+          { id: "modOrders", label: "Orders & Payments", icon: SVG.card },
+          { id: "modReports", label: "Reports", icon: SVG.chart }
+        );
+      }
+
+      document.getElementById("sideNav").innerHTML = navItems.map((item, idx) => `
+        <button class="side-item ${idx === 0 ? 'active' : ''}" data-mod="${item.id}" onclick="openModule('${item.id}')">
+          <span class="side-icon">${item.icon}</span>
+          <span class="nav-text">${item.label}</span>
+          ${item.id === "modTodo" ? '<span id="todoCountBadge" class="nav-badge hidden">0</span>' : ''}
+        </button>
+      `).join("");
+
+      openModule(navItems[0].id);
+
+	if (isAdmin) {
+        refreshAllData();
+        loadUnregisteredDoctors();
+        loadClosedLedgers();
+        loadPendingDoctors("approval");
+        loadCloseLedgerRequests();
+        loadPendingGPS();
+      } else if (isBilling) {
+        loadDoctors();
+        loadPendingDoctors("approval");
+      } else if (isField) {
+        loadDoctors().then(() => startFieldGPS());
+        loadUnregisteredDoctors();
+        loadClosedLedgers();
+        loadPendingDoctors("mine");
+      } else {
+        loadDoctors();
+        loadUnregisteredDoctors();
+        loadClosedLedgers();
+        loadAdminData();
+        loadTodos();
+        loadPendingDoctors("mine");
+        loadPendingDoctors("approval");
+      }
+     }
+
+    const MODULE_TITLES = {
+      modDashboard: "Dashboard Overview",
+      modDoctors: "Registered Clients Directory",
+      modUnregistered: "Prospective Clients",
+      modTodo: "To Do List",
+      modAddDoctor: "Add New Doctor",
+      modPendingApproval: "Pending for Approval",
+      modClosedLedgers: "Closed Ledgers",
+      modLiveMap: "Live Tracking Map",
+      modAttendance: "Staff Attendance",
+      modInteractions: "Call & Visit Reports",
+      modOrders: "Orders & Payments",
+      modReports: "Reports & Analytics",
+      modSettings: "User & Access Management"
+    };
+
+    function openModule(modId) {
+      Object.keys(MODULE_TITLES).forEach(id => document.getElementById(id).classList.add("hidden"));
+      document.getElementById(modId).classList.remove("hidden");
+      document.getElementById("pageTitle").textContent = MODULE_TITLES[modId] || "CRM";
+
+      document.querySelectorAll(".side-item").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-mod") === modId);
+      });
+
+      if (window.innerWidth <= 820) {
+        document.getElementById("sidebar").classList.remove("mobile-open");
+        document.getElementById("mobileOverlay").classList.remove("show");
+      }
+
+      if (modId === "modTodo") loadTodos();
+      if (modId === "modUnregistered") renderUnregisteredDoctors();
+      if (modId === "modAddDoctor") loadPendingDoctors("mine");
+      if (modId === "modPendingApproval") {
+        loadPendingDoctors("approval");
+        if (currentUser.role === "Manager" || currentUser.role === "Admin") {
+          loadCloseLedgerRequests();
+          loadPendingGPS();
+        }
+      }
+      if (modId === "modClosedLedgers") loadClosedLedgers();
+      if (modId === "modLiveMap") {
+        initMap();
+        setTimeout(() => {
+          if (mainMapObj) mainMapObj.invalidateSize();
+          if (currentUser.role === "Field Staff") plotFieldMap();
+          else plotAdminMap();
+        }, 200);
+      }
+    }
+
+	function switchAdminZone() {
+      activeZone = document.getElementById("adminZoneSelect").value;
+      document.getElementById("navUserPill").textContent = `${currentUser.name} (${currentUser.role} | ${activeZone})`;
+      if (currentUser.role === "Billing") {
+        loadDoctors();
+      } else {
+        refreshAllData();
+      }
+      loadPendingDoctors("approval");
+      loadUnregisteredDoctors();
+      loadClosedLedgers();
+      if (currentUser.role === "Manager" || currentUser.role === "Admin") {
+        loadCloseLedgerRequests();
+        loadPendingGPS();
+      }
+    }
+
+    function refreshAllData() {
+      loadDoctors();
+      loadAdminData();
+    }
+
+    // ================= TO DO (OFFICE STAFF) =================
+    function toggleNewTaskBox(show) {
+      document.getElementById("newTaskBox").classList.toggle("hidden", !show);
+      if (show) document.getElementById("todoInput").focus();
+      else {
+        document.getElementById("todoInput").value = "";
+        document.getElementById("todoReminder").value = "";
+      }
+    }
+
+    function formatReminderDisplay(val) {
+      if (!val) return "";
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return val;
+      return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+
+    function closeTodoReminder() {
+      document.getElementById("todoReminderModal").classList.add("hidden");
+    }
+
+    function openTodoDetail(idx) {
+      const t = todoCache[idx];
+      if (!t) return;
+      activeTodoDetail = t;
+      const isDone = (t.Status === "Done");
+
+      document.getElementById("tdTaskText").textContent = t.Task || "-";
+      document.getElementById("tdReminder").textContent = t.Reminder_At ? formatReminderDisplay(t.Reminder_At) : "No reminder set";
+      document.getElementById("tdCreated").textContent = t.Created_At || "-";
+
+      const badge = document.getElementById("tdStatusBadge");
+      badge.textContent = isDone ? "Done" : "Pending";
+      badge.className = "badge " + (isDone ? "badge-teal" : "badge-warn");
+
+      document.getElementById("tdDoneBtn").textContent = isDone ? "Mark as Pending" : "Mark as Done";
+      document.getElementById("todoDetailModal").classList.remove("hidden");
+    }
+
+    function closeTodoDetail() {
+      document.getElementById("todoDetailModal").classList.add("hidden");
+    }
+
+    async function toggleTodoFromDetail() {
+      if (!activeTodoDetail) return;
+      await updateTodoTask(activeTodoDetail.Task_ID, "done");
+      closeTodoDetail();
+    }
+
+    async function loadTodos() {
+      const wrap = document.getElementById("todoListWrap");
+      wrap.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);">Loading tasks...</div>';
+      try {
+        const res = await apiCall({ action: "getTodos", username: currentUser.username });
+        const tasks = res.tasks || [];
+        todoCache = tasks;
+
+        const pendingTasks = tasks.filter(t => t.Status !== "Done");
+        const badge = document.getElementById("todoCountBadge");
+        if (badge) {
+          badge.textContent = pendingTasks.length;
+          badge.classList.toggle("hidden", pendingTasks.length === 0);
+        }
+
+        if (!todoReminderShown && pendingTasks.length) {
+          const todayStr = new Date().toISOString().slice(0, 10);
+          const dueTasks = pendingTasks.filter(t => {
+            if (!t.Reminder_At) return false;
+            return String(t.Reminder_At).slice(0, 10) <= todayStr;
+          });
+          if (dueTasks.length) {
+            todoReminderShown = true;
+            document.getElementById("todoReminderList").innerHTML = dueTasks.map(t => `
+              <div style="padding:10px 12px;border-bottom:1px solid var(--border);">
+                <div style="font-size:13.5px;font-weight:600;color:var(--navy);">${escHtml(t.Task)}</div>
+                <div style="font-size:11.5px;color:var(--danger);margin-top:2px;">Reminder: ${escHtml(formatReminderDisplay(t.Reminder_At))}</div>
+              </div>
+            `).join("");
+            document.getElementById("todoReminderModal").classList.remove("hidden");
+          }
+        }
+
+        if (!tasks.length) {
+          wrap.innerHTML = '<div style="padding:28px;text-align:center;color:var(--muted);">No tasks added yet. Click "Add New Task" to create a reminder.</div>';
+          return;
+        }
+        wrap.innerHTML = tasks.map((t, idx) => {
+          const isDone = (t.Status === "Done");
+          const rightDate = t.Reminder_At ? formatReminderDisplay(t.Reminder_At) : t.Created_At;
+          return `
+            <div class="todo-item ${isDone ? 'done' : ''}" onclick="openTodoDetail(${idx})">
+              <div class="todo-main">
+                <span class="todo-dot"></span>
+                <div class="todo-text">${escHtml(t.Task)}</div>
+              </div>
+              <div class="todo-right">
+                <span class="todo-date-col">${escHtml(rightDate)}</span>
+                <div class="todo-actions" onclick="event.stopPropagation()">
+                  <button class="icon-btn done-btn" onclick="updateTodoTask('${escHtml(t.Task_ID)}', 'done')" title="${isDone ? 'Mark as Pending' : 'Mark as Done'}">
+                    ${SVG.check} ${isDone ? 'Undo' : 'Done'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        wrap.innerHTML = '<div style="padding:20px;text-align:center;color:var(--danger);">Failed to load tasks.</div>';
+      }
+    }
+
+    async function saveNewTodo() {
+      const task = document.getElementById("todoInput").value.trim();
+      const reminderAt = document.getElementById("todoReminder").value;
+      if (!task) return showToast("Please enter task description.", true);
+      const btn = document.getElementById("saveTodoBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        await apiCall({
+          action: "addTodo",
+          username: currentUser.username,
+          staffName: currentUser.name,
+          task,
+          reminderAt
+        });
+        toggleNewTaskBox(false);
+        showToast("Task added to your To Do list.");
+        loadTodos();
+      } catch (e) {
+        showToast("Failed to save task.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Save Task";
+    }
+
+    function exportTodoReport() {
+      if (!todoCache.length) return showToast("No tasks available to export.", true);
+      const headers = ["Task ID", "Username", "Staff Name", "Task Description", "Created At", "Status", "Reminder Date & Time"];
+      const keys = ["Task_ID", "Username", "Staff_Name", "Task", "Created_At", "Status", "Reminder_At"];
+      const lines = [headers.join(",")];
+      todoCache.forEach(t => lines.push(keys.map(k => escCsv(t[k] || "")).join(",")));
+      downloadCsv(`ToDo_Report_${currentUser.username}_${new Date().toISOString().slice(0,10)}.csv`, lines);
+      showToast("To-Do report downloaded.");
+    }
+
+    async function updateTodoTask(taskId, mode) {
+      try {
+        const res = await apiCall({ action: "updateTodo", taskId, mode });
+        showToast(res.message || "Updated.");
+        loadTodos();
+      } catch (e) {
+        showToast("Failed to update task.", true);
+      }
+    }
+
+    // ================= ADD NEW DOCTOR & APPROVAL WORKFLOW =================
+    function openAddDoctorModal() {
+	selectedUnregRef = "";
+      ["newDrName", "newDrMobile", "newDrEmail", "newDrAddress", "newDrCity", "newDrState", "doc1File", "doc2File", "gstinFile"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("doc1Type").value = "Visiting Card";
+      document.getElementById("doc2Type").value = "Prescription Pad";
+      document.getElementById("addDocModal").classList.remove("hidden");
+    }
+
+    function closeAddDoctorModal() { document.getElementById("addDocModal").classList.add("hidden"); }
+
+    async function submitNewDoctor() {
+      const drName = document.getElementById("newDrName").value.trim();
+      const mobile = document.getElementById("newDrMobile").value.trim();
+      const email = document.getElementById("newDrEmail").value.trim();
+      const address = document.getElementById("newDrAddress").value.trim();
+      const city = document.getElementById("newDrCity").value.trim();
+      const state = document.getElementById("newDrState").value.trim();
+      const doc1Type = document.getElementById("doc1Type").value;
+      const doc2Type = document.getElementById("doc2Type").value;
+      const doc1Input = document.getElementById("doc1File");
+      const doc2Input = document.getElementById("doc2File");
+      const gstinInput = document.getElementById("gstinFile");
+
+      if (!drName || !mobile || !address) return showToast("Dr. Name, Mobile No, and Address are mandatory.", true);
+      if (doc1Type === doc2Type) return showToast("Please select 2 different document types.", true);
+      if (!doc1Input.files[0] || !doc2Input.files[0]) return showToast("Please upload both mandatory documents (2 out of 3).", true);
+
+      const btn = document.getElementById("submitNewDocBtn");
+      btn.disabled = true;
+      btn.textContent = "Uploading & Submitting...";
+
+      try {
+        const doc1Data = await fileToBase64(doc1Input.files[0]);
+        const doc2Data = await fileToBase64(doc2Input.files[0]);
+        let gstinData = "", gstinName = "", gstinMime = "";
+        if (gstinInput.files && gstinInput.files[0]) {
+          gstinData = await fileToBase64(gstinInput.files[0]);
+          gstinName = gstinInput.files[0].name;
+          gstinMime = gstinInput.files[0].type;
+        }
+
+        const res = await apiCall({
+          action: "submitPendingDoctor",
+          zone: activeZone,
+          drName, mobile, email, address, city, state,
+          doc1Type, doc1Name: doc1Input.files[0].name, doc1Mime: doc1Input.files[0].type, doc1Data,
+          doc2Type, doc2Name: doc2Input.files[0].name, doc2Mime: doc2Input.files[0].type, doc2Data,
+          gstinName, gstinMime, gstinData,
+          submittedBy: currentUser.name,
+          submittedRole: currentUser.role,
+          unregRef: selectedUnregRef
+        });
+        if (res.status === "success") {
+          closeAddDoctorModal();
+          showToast(res.message || "Submitted for approval.");
+          loadPendingDoctors("mine");
+        } else {
+          showToast(res.message || "Submission failed.", true);
+        }
+      } catch (e) {
+        showToast("Error submitting doctor.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Submit for Approval";
+    }
+
+    async function loadPendingDoctors(viewMode = "approval") {
+      try {
+        const res = await apiCall({
+          action: "getPendingDoctors",
+          role: currentUser.role,
+          zone: activeZone,
+          staffName: currentUser.name,
+          viewMode
+        });
+        const list = res.requests || [];
+
+        if (viewMode === "mine") {
+          document.getElementById("fieldPendingBody").innerHTML = list.length
+            ? list.map(r => {
+                const badgeCls = r.Status === "Approved" ? "badge-teal" : r.Status === "Rejected" ? "badge-danger" : "badge-warn";
+                const statusLabel = r.Status === "Pending" ? "Pending (BDM)" : r.Status === "Pending Billing" ? "Pending (Billing)" : r.Status;
+                return `
+                  <tr>
+                    <td>${escHtml(r.Submitted_At)}</td>
+                    <td><strong>${escHtml(r.Dr_Name)}</strong>${r.Ledger_Name ? `<div style="font-size:11px;color:var(--teal);">Ledger: ${escHtml(r.Ledger_Name)}</div>` : ""}</td>
+                    <td>${escHtml(r.Mobile)}</td>
+                    <td>${escHtml(r.Address)}</td>
+                    <td>
+                      <a href="${escHtml(r.Doc1_URL)}" target="_blank" style="color:var(--teal);font-weight:600;">${escHtml(r.Doc1_Type)}</a><br/>
+                      <a href="${escHtml(r.Doc2_URL)}" target="_blank" style="color:var(--teal);font-weight:600;">${escHtml(r.Doc2_Type)}</a>
+                      ${r.GSTIN_URL ? `<br/><a href="${escHtml(r.GSTIN_URL)}" target="_blank" style="color:var(--navy);font-weight:600;">GSTIN</a>` : ""}
+                    </td>
+                    <td><span class="badge ${badgeCls}">${escHtml(statusLabel)}</span></td>
+                  </tr>
+                `;
+              }).join("")
+            : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No doctor submissions yet.</td></tr>';
+        } else {
+          pendingCache = list;
+          document.getElementById("bdmPendingBody").innerHTML = list.length
+            ? list.map((r, idx) => `
+                <tr>
+                  <td>${escHtml(r.Submitted_At)}</td>
+                  <td><span class="badge badge-navy">${escHtml(r.Zone)}</span></td>
+                  <td><strong>${escHtml(r.Dr_Name)}</strong></td>
+                  <td>${escHtml(r.Mobile)}</td>
+                  <td>${escHtml(r.Submitted_By)} <span style="font-size:11px;color:var(--muted);">(${escHtml(r.Submitted_Role || "Field Staff")})</span></td>
+                  <td>
+                    <a href="${escHtml(r.Doc1_URL)}" target="_blank" style="color:var(--teal);font-weight:600;">${escHtml(r.Doc1_Type)}</a> &bull;
+                    <a href="${escHtml(r.Doc2_URL)}" target="_blank" style="color:var(--teal);font-weight:600;">${escHtml(r.Doc2_Type)}</a>
+                    ${r.GSTIN_URL ? ` &bull; <a href="${escHtml(r.GSTIN_URL)}" target="_blank" style="color:var(--navy);font-weight:600;">GSTIN</a>` : ""}
+                  </td>
+                  <td><button class="btn-teal btn-sm" onclick="openApproveModal(${idx})">Review &amp; Approve</button></td>
+                </tr>
+              `).join("")
+            : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No pending approvals.</td></tr>';
+        }
+      } catch (e) {
+        showToast("Failed to load pending requests.", true);
+      }
+    }
+
+    function openApproveModal(idx) {
+      const r = pendingCache[idx];
+      if (!r) return;
+      selectedPendingReq = r;
+      document.getElementById("appDocMeta").textContent = `Submitted by ${r.Submitted_By} (${r.Submitted_Role || "Field Staff"}) on ${r.Submitted_At} | Zone: ${r.Zone}`;
+      document.getElementById("appDocLinks").innerHTML = `
+        <a class="btn-outline btn-sm" style="text-decoration:none;color:var(--teal);border-color:var(--teal);" href="${escHtml(r.Doc1_URL)}" target="_blank">View ${escHtml(r.Doc1_Type)}</a>
+        <a class="btn-outline btn-sm" style="text-decoration:none;color:var(--teal);border-color:var(--teal);" href="${escHtml(r.Doc2_URL)}" target="_blank">View ${escHtml(r.Doc2_Type)}</a>
+        ${r.GSTIN_URL ? `<a class="btn-outline btn-sm" style="text-decoration:none;color:var(--navy);border-color:var(--navy);" href="${escHtml(r.GSTIN_URL)}" target="_blank">View GSTIN</a>` : ""}
+      `;
+      document.getElementById("appLedgerName").value = "";
+
+      const isBDM = (currentUser.role === "Office Staff");
+      document.getElementById("appLedgerWrap").classList.toggle("hidden", isBDM);
+      document.getElementById("confirmApproveBtn").textContent = isBDM ? "Verify & Forward to Billing" : "Approve & Create Doctor";
+
+      document.getElementById("appDrName").value = r.Dr_Name || "";
+      document.getElementById("appMobile").value = r.Mobile || "";
+      document.getElementById("appEmail").value = r.Email || "";
+      document.getElementById("appAddress").value = r.Address || "";
+      document.getElementById("appCity").value = r.City || "";
+      document.getElementById("appState").value = r.State || "";
+      document.getElementById("approveDocModal").classList.remove("hidden");
+    }
+
+    function closeApproveModal() { document.getElementById("approveDocModal").classList.add("hidden"); }
+
+    async function confirmApproveDoctor() {
+      const isBDM = (currentUser.role === "Office Staff");
+      const ledgerName = document.getElementById("appLedgerName").value.trim();
+      const drName = document.getElementById("appDrName").value.trim();
+      const mobile = document.getElementById("appMobile").value.trim();
+      const email = document.getElementById("appEmail").value.trim();
+      const address = document.getElementById("appAddress").value.trim();
+      const city = document.getElementById("appCity").value.trim();
+      const state = document.getElementById("appState").value.trim();
+
+      if (!isBDM && !ledgerName) return showToast("Ledger Name is mandatory to approve and create the doctor.", true);
+      if (!drName || !mobile || !address) return showToast("Dr. Name, Mobile, and Address cannot be empty.", true);
+
+      const btn = document.getElementById("confirmApproveBtn");
+      btn.disabled = true;
+      btn.textContent = isBDM ? "Forwarding to Billing..." : "Approving & Creating...";
+      try {
+        const res = await apiCall({
+          action: "approvePendingDoctor",
+          reqId: selectedPendingReq.Req_ID,
+          zone: selectedPendingReq.Zone,
+          ledgerName, drName, mobile, email, address, city, state,
+          approvedBy: currentUser.name,
+          approverRole: currentUser.role
+        });
+        if (res.status === "success") {
+          closeApproveModal();
+          showToast(res.message);
+          loadPendingDoctors("approval");
+          if (!isBDM) loadDoctors();
+        } else {
+          showToast(res.message || "Action failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error during approval.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = isBDM ? "Verify & Forward to Billing" : "Approve & Create Doctor";
+    }
+
+    async function confirmRejectDoctor() {
+      const ok = await showConfirm("Reject Request", "Are you sure you want to reject this doctor request?", "Reject", true);
+      if (!ok) return;
+      const btn = document.getElementById("confirmRejectBtn");
+      btn.disabled = true;
+      try {
+        await apiCall({ action: "rejectPendingDoctor", reqId: selectedPendingReq.Req_ID, approvedBy: currentUser.name });
+        closeApproveModal();
+        showToast("Request rejected.");
+        loadPendingDoctors("approval");
+      } catch (e) {
+        showToast("Failed to reject request.", true);
+      }
+      btn.disabled = false;
+    }
+
+    // ================= CLOSE, REOPEN LEDGER & GPS APPROVALS =================
+    function openCloseLedgerModal() {
+      if (!selectedDoc) return;
+      document.getElementById("clLedgerInfo").textContent = `${selectedDoc.LedgerName} (${selectedDoc.Zone} Zone)`;
+      document.getElementById("closeLedgerReason").value = "";
+      document.getElementById("closeLedgerModal").classList.remove("hidden");
+    }
+
+    function closeCloseLedgerModal() {
+      document.getElementById("closeLedgerModal").classList.add("hidden");
+    }
+
+    async function submitCloseLedgerRequest() {
+      const reason = document.getElementById("closeLedgerReason").value.trim();
+      if (!reason) return showToast("Please enter a reason to close this ledger.", true);
+
+      const btn = document.getElementById("submitCloseLedgerBtn");
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+      try {
+        const res = await apiCall({
+          action: "requestCloseLedger",
+          zone: selectedDoc.Zone,
+          ledgerName: selectedDoc.LedgerName,
+          drName: selectedDoc.Dr_Name || "",
+          mobile: selectedDoc.Mobile || "",
+          reason,
+          requestedBy: currentUser.name
+        });
+        if (res.status === "success") {
+          closeCloseLedgerModal();
+          document.getElementById("closeLedgerBtn").classList.add("hidden");
+          document.getElementById("closeLedgerPendingBadge").classList.remove("hidden");
+          showToast(res.message);
+        } else {
+          showToast(res.message || "Failed to submit request.", true);
+        }
+      } catch (e) {
+        showToast("Server error submitting close request.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Submit for Manager Approval";
+    }
+
+    async function loadCloseLedgerRequests() {
+      const card = document.getElementById("closeLedgerApprovalCard");
+      const isMgr = (currentUser.role === "Manager" || currentUser.role === "Admin");
+      card.classList.toggle("hidden", !isMgr);
+      if (!isMgr) return;
+
+      try {
+        const res = await apiCall({ action: "getCloseLedgerRequests", zone: activeZone });
+        const list = res.requests || [];
+        document.getElementById("closeLedgerReqBody").innerHTML = list.length
+          ? list.map(r => `
+              <tr>
+                <td>${escHtml(r.Requested_At)}</td>
+                <td><span class="badge badge-navy">${escHtml(r.Zone)}</span></td>
+                <td><strong>${escHtml(r.Ledger_Name)}</strong></td>
+                <td>${escHtml(r.Dr_Name || "-")}</td>
+                <td>${escHtml(r.Reason)}</td>
+                <td>${escHtml(r.Requested_By)}</td>
+                <td style="white-space:nowrap;">
+                  <button class="btn-danger btn-sm" onclick="handleCloseLedgerAction('${escHtml(r.Req_ID)}', '${escHtml(r.Ledger_Name)}', 'approve')">Approve Close</button>
+                  <button class="btn-outline btn-sm" onclick="handleCloseLedgerAction('${escHtml(r.Req_ID)}', '${escHtml(r.Ledger_Name)}', 'reject')">Reject</button>
+                </td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No pending ledger closure requests.</td></tr>';
+      } catch (e) {
+        showToast("Failed to load ledger closure requests.", true);
+      }
+    }
+
+    async function handleCloseLedgerAction(reqId, ledgerName, mode) {
+      const isApprove = (mode === "approve");
+      const ok = await showConfirm(
+        isApprove ? "Permanently Close Ledger" : "Reject Closure Request",
+        isApprove
+          ? `Are you sure you want to permanently close "${ledgerName}"? It will be removed from Doctors Directory.`
+          : `Reject close request for "${ledgerName}"? The ledger will remain active.`,
+        isApprove ? "Approve & Close" : "Reject",
+        isApprove
+      );
+      if (!ok) return;
+
+      try {
+        const res = await apiCall({
+          action: "actionCloseLedger",
+          reqId,
+          mode,
+          actionBy: currentUser.name
+        });
+        if (res.status === "success") {
+          showToast(res.message);
+          loadCloseLedgerRequests();
+          if (isApprove) loadDoctors();
+        } else {
+          showToast(res.message || "Action failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error processing request.", true);
+      }
+    }
+
+    async function loadPendingGPS() {
+      const card = document.getElementById("gpsApprovalCard");
+      const isMgr = (currentUser.role === "Manager" || currentUser.role === "Admin");
+      card.classList.toggle("hidden", !isMgr);
+      if (!isMgr) return;
+
+      try {
+        const res = await apiCall({ action: "getPendingGPS", zone: activeZone });
+        const list = res.requests || [];
+        document.getElementById("gpsReqBody").innerHTML = list.length
+          ? list.map(r => `
+              <tr>
+                <td>${escHtml(r.Requested_At)}</td>
+                <td><span class="badge badge-navy">${escHtml(r.Zone)}</span></td>
+                <td><strong>${escHtml(r.Ledger_Name)}</strong></td>
+                <td>${escHtml(r.Dr_Name || "-")}</td>
+                <td>
+                  ${escHtml(r.Area_Name || "-")}
+                  <div><a href="https://www.google.com/maps?q=${escHtml(r.New_Lat)},${escHtml(r.New_Lng)}" target="_blank" style="color:var(--teal);font-size:12px;font-weight:600;">View Pin on Map</a></div>
+                </td>
+                <td>${escHtml(r.Requested_By)}</td>
+                <td style="white-space:nowrap;">
+                  <button class="btn-teal btn-sm" onclick="handleGPSAction('${escHtml(r.Req_ID)}', '${escHtml(r.Ledger_Name)}', 'approve')">Approve</button>
+                  <button class="btn-danger btn-sm" onclick="handleGPSAction('${escHtml(r.Req_ID)}', '${escHtml(r.Ledger_Name)}', 'reject')">Reject</button>
+                </td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No pending GPS update requests.</td></tr>';
+      } catch (e) {
+        showToast("Failed to load GPS requests.", true);
+      }
+    }
+
+    async function handleGPSAction(reqId, ledgerName, mode) {
+      const isApprove = (mode === "approve");
+      const ok = await showConfirm(
+        isApprove ? "Approve Clinic GPS" : "Reject GPS Request",
+        isApprove
+          ? `Approve and update clinic GPS for "${ledgerName}"?`
+          : `Reject GPS update request for "${ledgerName}"?`,
+        isApprove ? "Approve GPS" : "Reject",
+        !isApprove
+      );
+      if (!ok) return;
+
+      try {
+        const res = await apiCall({
+          action: "actionDoctorGPS",
+          reqId,
+          mode,
+          actionBy: currentUser.name
+        });
+        if (res.status === "success") {
+          showToast(res.message);
+          loadPendingGPS();
+          if (isApprove) loadDoctors();
+        } else {
+          showToast(res.message || "Action failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error processing GPS request.", true);
+      }
+    }
+
+    async function loadClosedLedgers() {
+      const isStrictAdmin = (currentUser.role === "Admin");
+      document.getElementById("closedActionTh").classList.toggle("hidden", !isStrictAdmin);
+      const colSpan = isStrictAdmin ? 7 : 6;
+      const tbody = document.getElementById("closedLedgersBody");
+      tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center;color:var(--muted);">Loading closed ledgers...</td></tr>`;
+
+      try {
+        const res = await apiCall({ action: "getClosedLedgers", zone: activeZone });
+        closedLedgersCache = res.ledgers || [];
+	if (currentUser && currentUser.role === "Field Staff") plotFieldMap();
+else if (currentUser && (currentUser.role === "Admin" || currentUser.role === "Manager")) plotAdminMap();
+
+        tbody.innerHTML = closedLedgersCache.length
+          ? closedLedgersCache.map(r => `
+              <tr>
+                <td>${escHtml(r.Closed_At || "-")}</td>
+                <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                <td><strong>${escHtml(r.LedgerName || "-")}</strong></td>
+                <td>${escHtml(r.Dr_Name || "-")}</td>
+                <td>${escHtml(r.Mobile || "-")}</td>
+                <td>${escHtml(r.Closed_By || "-")}</td>
+                ${isStrictAdmin ? `
+                  <td>
+                    <button class="btn-teal btn-sm" onclick="reopenClosedLedger('${escHtml(r.LedgerName)}', '${escHtml(r.Zone)}')">Reopen Ledger</button>
+                  </td>
+                ` : ""}
+              </tr>
+            `).join("")
+          : `<tr><td colspan="${colSpan}" style="text-align:center;color:var(--muted);">No closed ledgers found.</td></tr>`;
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center;color:var(--danger);">Failed to load closed ledgers.</td></tr>`;
+      }
+    }
+
+    async function reopenClosedLedger(ledgerName, zone) {
+      const ok = await showConfirm(
+        "Reopen Ledger",
+        `Are you sure you want to reopen "${ledgerName}" (${zone} Zone)? It will become active again in the Doctors Directory.`,
+        "Reopen Ledger",
+        false
+      );
+      if (!ok) return;
+
+      try {
+        const res = await apiCall({
+          action: "reopenLedger",
+          role: currentUser.role,
+          ledgerName,
+          zone
+        });
+        if (res.status === "success") {
+          showToast(res.message);
+          loadClosedLedgers();
+          loadDoctors();
+        } else {
+          showToast(res.message || "Failed to reopen ledger.", true);
+        }
+      } catch (e) {
+        showToast("Server error reopening ledger.", true);
+      }
+    }
+
+    function exportClosedLedgers() {
+      if (!closedLedgersCache.length) return showToast("No closed ledgers to export.", true);
+      const headers = ["Closed On", "Closed By", "Zone", "Ledger Name", "Doctor Name", "Mobile", "Email", "Billing Address", "City", "State"];
+      const lines = [headers.join(",")];
+      closedLedgersCache.forEach(r => {
+        lines.push([
+          escCsv(r.Closed_At), escCsv(r.Closed_By), escCsv(r.Zone), escCsv(r.LedgerName),
+          escCsv(r.Dr_Name), escCsv(r.Mobile), escCsv(r.Email), escCsv(r["Billing Address"]),
+          escCsv(r.City), escCsv(r.State)
+        ].join(","));
+      });
+      downloadCsv(`Closed_Ledgers_${activeZone}_${new Date().toISOString().slice(0,10)}.csv`, lines);
+      showToast("Closed ledgers report downloaded.");
+    }
+
+    // ================= DOCTORS DIRECTORY =================
+    async function loadDoctors() {
+      document.getElementById("docList").innerHTML =
+        '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      try {
+        const res = await apiCall({ action: "getDoctors", zone: activeZone });
+        allDoctors = (res.doctors || []).map((d, idx) => ({ ...d, _idx: idx }));
+        populateDoctorFilters();
+        currentPage = 1;
+        renderDoctors();
+        renderDashboardStats();
+        if (currentUser.role === "Field Staff") plotFieldMap();
+      } catch (e) {
+        showToast("Failed to load doctors directory.", true);
+      }
+    }
+
+    function populateDoctorFilters() {
+      const fill = (id, label, values) => {
+        const sel = document.getElementById(id);
+        const curr = sel.value;
+        const unique = [...new Set(values.filter(Boolean))].sort();
+        sel.innerHTML = `<option value="">${label}</option>` + unique.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+        sel.value = unique.includes(curr) ? curr : "";
+      };
+      fill("filterZone", "All Zones", allDoctors.map(d => d.Zone));
+      fill("filterState", "All States", allDoctors.map(d => d.State));
+      fill("filterCity", "All Cities", allDoctors.map(d => d.City));
+    }
+
+    function resetPageAndRender() { currentPage = 1; renderDoctors(); }
+
+    function renderDoctors() {
+      const q = (document.getElementById("docSearch").value || "").toLowerCase();
+      const fZone = document.getElementById("filterZone").value;
+      const fState = document.getElementById("filterState").value;
+      const fCity = document.getElementById("filterCity").value;
+
+      filteredDoctors = allDoctors.filter(d => {
+        if (fZone && d.Zone !== fZone) return false;
+        if (fState && d.State !== fState) return false;
+        if (fCity && d.City !== fCity) return false;
+        if (!q) return true;
+        return String(d.LedgerName || "").toLowerCase().includes(q) ||
+          String(d.Dr_Name || "").toLowerCase().includes(q) ||
+          String(d.Mobile || "").toLowerCase().includes(q) ||
+          String(d.City || "").toLowerCase().includes(q);
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filteredDoctors.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = filteredDoctors.slice(start, start + PAGE_SIZE);
+
+      document.getElementById("docCount").textContent = `Showing ${slice.length} of ${filteredDoctors.length} matching records (Total: ${allDoctors.length})`;
+      const container = document.getElementById("docList");
+      const pagEl = document.getElementById("docPagination");
+
+      if (!slice.length) {
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--muted);">No matching doctors found.</div>';
+        pagEl.classList.add("hidden");
+        return;
+      }
+
+      container.innerHTML = slice.map(d => {
+        const mobMatch = String(d.Mobile || "").match(/\d{10}/);
+        const cleanMob = mobMatch ? mobMatch[0] : "";
+        const hasGps = !isNaN(parseFloat(d.Lat)) && !isNaN(parseFloat(d.Lng));
+        return `
+          <div class="doc-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <h4>${escHtml(d.LedgerName || "-")}</h4>
+                <span class="badge ${hasGps ? 'badge-teal' : 'badge-warn'}">${hasGps ? 'GPS Mapped' : 'No GPS'}</span>
+              </div>
+              <div class="doc-meta"><strong>Doctor:</strong> ${escHtml(d.Dr_Name || "-")}</div>
+              <div class="doc-meta"><strong>Mobile:</strong> ${escHtml(d.Mobile || "-")} | <span class="badge badge-navy">${escHtml(d.Zone)}</span></div>
+              <div class="doc-meta">${escHtml(d.City || "-")}, ${escHtml(d.State || "-")}</div>
+              <div class="doc-meta" style="color:var(--muted);margin-top:6px;">
+                <strong>Last Interaction:</strong> ${escHtml(d.LastInteraction || "None")}
+              </div>
+            </div>
+            <div class="doc-actions">
+              <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
+              ${cleanMob ? `<a class="btn-outline btn-sm" href="tel:${cleanMob}">Call</a>` : ""}
+              ${cleanMob ? `<a class="btn-outline btn-sm" style="color:#16A34A;border-color:#BBF7D0;" href="https://wa.me/91${cleanMob}" target="_blank">WhatsApp</a>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      pagEl.classList.remove("hidden");
+      document.getElementById("pageInfo").textContent = `Page ${currentPage} of ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = currentPage <= 1;
+      document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderDoctors();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ================= ADMIN / DASHBOARD DATA =================
+    async function loadAdminData() {
+      try {
+        const res = await apiCall({ action: "getAdminData", zone: activeZone });
+        adminCache = {
+          attendance: res.attendance || [],
+          interactions: res.interactions || [],
+          txns: res.txns || [],
+          stats: res.stats || {},
+          users: res.users || []
+        };
+        renderDashboardStats();
+        renderAdminTables();
+        if (currentUser.role !== "Field Staff") plotAdminMap();
+      } catch (e) {
+        showToast("Failed to load live dashboard data.", true);
+      }
+    }
+
+    function formatTxnVal(val, type = "") {
+      const s = String(val || "");
+      const isPay = String(type || "").trim().toLowerCase() === "payment";
+      if (s.startsWith("http")) {
+        return `<a href="${escHtml(s)}" target="_blank" style="color:${isPay ? '#16A34A' : 'var(--teal)'};font-weight:600;text-decoration:underline;">View Photo</a>`;
+      }
+      if (!s) return "-";
+      if (isPay) {
+        return `<span class="txn-pay-green">+ INR ${escHtml(s)}</span>`;
+      }
+      return "INR " + escHtml(s);
+    }
+
+    function renderDashboardStats() {
+      document.getElementById("kpiDoctors").textContent = allDoctors.length;
+      document.getElementById("kpiLiveStaff").textContent = adminCache.stats.liveStaffCount ?? adminCache.attendance.length;
+      document.getElementById("kpiTodayIntField").textContent = adminCache.stats.todayIntField ?? 0;
+document.getElementById("kpiTodayIntOffice").textContent = adminCache.stats.todayIntOffice ?? 0;
+document.getElementById("kpiTxnsField").textContent = adminCache.stats.txnsField ?? 0;
+document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffice ?? 0;
+
+
+      const counts = { North: 0, South: 0, Central: 0, Western: 0 };
+      allDoctors.forEach(d => { if (counts[d.Zone] !== undefined) counts[d.Zone]++; });
+      const total = Math.max(1, allDoctors.length);
+      document.getElementById("zoneDistBox").innerHTML = Object.keys(counts).map(z => {
+        const pct = Math.round((counts[z] / total) * 100);
+        return `
+          <div class="zone-bar-row">
+            <div class="zone-bar-top"><span>${z} Zone</span><span>${counts[z]} (${pct}%)</span></div>
+            <div class="zone-bar-track"><div class="zone-bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("dashAttBody").innerHTML = adminCache.attendance.length
+        ? adminCache.attendance.slice(0, 6).map(a => `
+            <tr><td>${escHtml(a.Staff_Name)}</td><td>${escHtml(a.Zone)}</td><td>${escHtml(a.Punch_In)}</td><td>${escHtml(a.Logout_Location || a.Last_Ping || "-")}</td></tr>
+          `).join("")
+        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No staff active today.</td></tr>';
+
+      document.getElementById("dashIntBody").innerHTML = adminCache.interactions.length
+        ? adminCache.interactions.slice(0, 6).map(r => `
+            <tr><td>${escHtml(r.Date_Time)}</td><td><strong>${escHtml(r["Ledger Name"])}</strong></td><td>${escHtml(r.Staff_Name)}</td><td>${escHtml(r.Notes)}</td></tr>
+          `).join("")
+        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No interactions yet.</td></tr>';
+
+      document.getElementById("dashTxnBody").innerHTML = adminCache.txns.length
+        ? adminCache.txns.slice(0, 6).map(t => {
+            const isPay = String(t.Type || "").trim().toLowerCase() === "payment";
+            return `
+              <tr>
+                <td>${escHtml(t.Date)}</td>
+                <td><strong>${escHtml(t["Ledger Name"])}</strong></td>
+                <td class="${isPay ? 'txn-pay-green' : ''}">${escHtml(t.Type)}</td>
+                <td>${formatTxnVal(t.Amount, t.Type)}</td>
+              </tr>
+            `;
+          }).join("")
+        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No transactions yet.</td></tr>';
+    }
+
+    function renderAdminTables() {
+      document.getElementById("adminAttBody").innerHTML = adminCache.attendance.length
+        ? adminCache.attendance.map(a => `
+            <tr><td>${escHtml(a.Staff_Name)}</td><td>${escHtml(a.Zone)}</td><td>${escHtml(a.Punch_In)}</td><td>${escHtml(a.Punch_Out || "-")}</td><td>${escHtml(a.Logout_Location || a.Last_Ping || "-")}</td></tr>
+          `).join("")
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No attendance records for today.</td></tr>';
+
+      document.getElementById("adminRepBody").innerHTML = adminCache.interactions.length
+        ? adminCache.interactions.map(r => `
+            <tr><td>${escHtml(r.Date_Time)}</td><td>${escHtml(r.Zone)}</td><td><strong>${escHtml(r["Ledger Name"])}</strong></td><td>${escHtml(r.Staff_Name)}</td><td>${escHtml(r.Staff_Type)}</td><td>${escHtml(r.Notes)}</td></tr>
+          `).join("")
+        : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No recent reports found.</td></tr>';
+
+      document.getElementById("adminTxnBody").innerHTML = adminCache.txns.length
+        ? adminCache.txns.map(t => {
+            const isPay = String(t.Type || "").trim().toLowerCase() === "payment";
+            return `
+              <tr>
+                <td>${escHtml(t.Date)}</td>
+                <td>${escHtml(t.Zone)}</td>
+                <td><strong>${escHtml(t["Ledger Name"])}</strong></td>
+                <td class="${isPay ? 'txn-pay-green' : ''}">${escHtml(t.Type)}</td>
+                <td>${formatTxnVal(t.Amount, t.Type)}</td>
+                <td>${escHtml(t.Remarks || "-")}</td>
+              </tr>
+            `;
+          }).join("")
+        : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No orders or payments recorded.</td></tr>';
+
+      document.getElementById("settingsUsersBody").innerHTML = adminCache.users.length
+        ? adminCache.users.map(u => `
+            <tr><td><strong>${escHtml(u.Name)}</strong></td><td>${escHtml(u.User_name)}</td><td>${escHtml(u.Role)}</td><td>${escHtml(u.Allowed_Zones)}</td><td><span class="badge ${u.Security.includes('SHA') ? 'badge-teal' : 'badge-warn'}">${escHtml(u.Security)}</span></td></tr>
+          `).join("")
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No users found.</td></tr>';
+    }
+
+    // ================= DOCTOR PROFILE MODAL (COMBINED TAB) =================
+    function openProfileTab(tabId, btnEl) {
+      ["pTabOverview", "pTabActivity"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll(".modal-tab").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    function openProfileByIndex(idx) {
+      const doc = allDoctors[idx];
+      if (doc) openProfile(doc);
+    }
+
+    async function openProfile(doc) {
+      selectedDoc = doc;
+      selectedDocInts = [];
+      selectedDocTxns = [];
+      document.getElementById("kundaliModal").classList.remove("hidden");
+      openProfileTab("pTabOverview", document.querySelectorAll(".modal-tab")[0]);
+
+      document.getElementById("kLedger").textContent = doc.LedgerName || "-";
+      document.getElementById("kDrName").textContent = "Dr. " + (doc.Dr_Name || "-") + " (" + doc.Zone + " Zone)";
+
+      const isOffice = (currentUser.role === "Office Staff");
+      const isField = (currentUser.role === "Field Staff");
+      const isAdmin = (currentUser.role === "Admin" || currentUser.role === "Manager");
+
+      if (isField) {
+        document.getElementById("interactionHeading").textContent = "+ Visit Report";
+        document.getElementById("interactionBtn").textContent = "Save Visit Report";
+      } else if (isOffice) {
+        document.getElementById("interactionHeading").textContent = "+ Log New Call";
+        document.getElementById("interactionBtn").textContent = "Save Call Log";
+      } else {
+        document.getElementById("interactionHeading").textContent = "+ Log New Call / Visit Report";
+        document.getElementById("interactionBtn").textContent = "Save Report";
+      }
+
+      document.getElementById("callMode").classList.toggle("hidden", !isOffice);
+      document.getElementById("metWith").classList.toggle("hidden", !isField);
+      document.getElementById("metWith").value = "Doctor";
+      document.getElementById("metPersonName").value = "";
+      document.getElementById("newNote").value = "";
+      document.getElementById("txnType").value = "";
+      document.getElementById("txnAmount").value = "";
+      document.getElementById("txnAttachment").value = "";
+      document.getElementById("txnOrderAmount").value = "";
+      document.getElementById("txnPayAmount").value = "";
+      document.getElementById("txnOrderAttachment").value = "";
+      document.getElementById("txnPayAttachment").value = "";
+      document.getElementById("txnRemarks").value = "";
+
+      toggleMetName();
+      toggleTxnFields();
+
+      document.getElementById("clinicGpsWrap").classList.toggle("hidden", !(isField || isAdmin));
+      document.getElementById("updateGpsBtn").classList.remove("hidden");
+      document.getElementById("gpsPendingBadge").classList.add("hidden");
+      document.getElementById("kSummaryGrid").classList.toggle("hidden", isField);
+      document.getElementById("kBusinessGrid").classList.toggle("hidden", isField);
+      document.getElementById("editLastFYBtn").classList.toggle("hidden", !isOffice);
+      document.getElementById("editLastFYBox").classList.add("hidden");
+      document.getElementById("editCurrFYBtn").classList.toggle("hidden", !isOffice);
+      document.getElementById("editCurrFYBox").classList.add("hidden");
+      document.getElementById("kLastFY").textContent = "INR " + (parseFloat(doc.Last_FY_Business) || 0);
+      document.getElementById("kCurrentFY").textContent = "INR " + (parseFloat(doc.Current_FY_Business) || 0);
+      document.getElementById("editContactWrap").classList.toggle("hidden", !(isOffice || isAdmin));
+      document.getElementById("closeLedgerWrap").classList.toggle("hidden", !isOffice);
+      document.getElementById("closeLedgerBtn").classList.remove("hidden");
+      document.getElementById("closeLedgerPendingBadge").classList.add("hidden");
+      document.getElementById("editContactBox").classList.add("hidden");
+      document.getElementById("editOutBtn").classList.toggle("hidden", !isOffice);
+      document.getElementById("editOutBox").classList.add("hidden");
+      document.getElementById("kOutstanding").textContent = "INR " + (parseFloat(doc.Outstanding) || 0);
+
+      renderProfileContact(doc);
+      document.getElementById("kInteractions").innerHTML = '<div class="skeleton" style="height:70px;"></div>';
+      document.getElementById("kTxns").innerHTML = "";
+      document.getElementById("kLastOrder").textContent = "Loading...";
+      document.getElementById("kLastPay").textContent = "Loading...";
+      document.getElementById("kLastOrderDate").textContent = "";
+      document.getElementById("kLastPayDate").textContent = "";
+
+      try {
+        const res = await apiCall({
+          action: "getDoctorDetails",
+          ledgerName: doc.LedgerName,
+          zone: doc.Zone,
+          role: currentUser.role
+        });
+       	if (!isField && res.outstanding !== undefined) {
+          selectedDoc.Outstanding = res.outstanding;
+          document.getElementById("kOutstanding").textContent = "INR " + res.outstanding;
+        }
+        if (!isField) {
+          if (res.lastFYBusiness !== undefined) {
+            selectedDoc.Last_FY_Business = res.lastFYBusiness;
+            document.getElementById("kLastFY").textContent = "INR " + res.lastFYBusiness;
+          }
+          if (res.currentFYBusiness !== undefined) {
+            selectedDoc.Current_FY_Business = res.currentFYBusiness;
+            document.getElementById("kCurrentFY").textContent = "INR " + res.currentFYBusiness;
+          }
+        }
+        if (isOffice && res.closeStatus === "Pending") {
+          document.getElementById("closeLedgerBtn").classList.add("hidden");
+          document.getElementById("closeLedgerPendingBadge").classList.remove("hidden");
+        }
+        if (isField && res.gpsStatus === "Pending") {
+          document.getElementById("updateGpsBtn").classList.add("hidden");
+          document.getElementById("gpsPendingBadge").classList.remove("hidden");
+        }
+
+        const ints = res.interactions || [];
+        const txns = res.txns || [];
+        selectedDocInts = ints;
+        selectedDocTxns = txns;
+
+        const lastOrder = txns.find(t => String(t.Type).toLowerCase() === "order");
+        const lastPay = txns.find(t => String(t.Type).toLowerCase() === "payment");
+
+        document.getElementById("kLastOrder").innerHTML = lastOrder ? formatTxnVal(lastOrder.Amount, "Order") : "No Orders Recorded";
+        document.getElementById("kLastOrderDate").textContent = lastOrder ? `${lastOrder.Date} (${lastOrder.Remarks || "N/A"})` : "";
+        document.getElementById("kLastPay").innerHTML = lastPay ? formatTxnVal(lastPay.Amount, "Payment") : "No Payments Recorded";
+        document.getElementById("kLastPayDate").textContent = lastPay ? `${lastPay.Date} (${lastPay.Remarks || "N/A"})` : "";
+
+        document.getElementById("kInteractions").innerHTML = ints.length ? ints.map(i => `
+          <div class="timeline-item">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">
+              <strong>${escHtml(i.Date_Time)}</strong> &bull; ${escHtml(i.Staff_Name)}
+              <span class="badge ${String(i.Staff_Type).includes('Field') ? 'badge-teal' : 'badge-navy'}">${escHtml(i.Staff_Type)}</span>
+            </div>
+            <div style="font-size:13.5px;">${escHtml(i.Notes)}</div>
+          </div>
+        `).join("") : '<div style="text-align:center;padding:20px;color:var(--muted);">No interaction records found.</div>';
+
+        document.getElementById("kTxns").innerHTML = txns.length ? txns.map(t => {
+          const isPay = String(t.Type || "").trim().toLowerCase() === "payment";
+          return `
+            <tr>
+              <td>${escHtml(t.Date)}</td>
+              <td class="${isPay ? 'txn-pay-green' : ''}"><strong>${escHtml(t.Type)}</strong></td>
+              <td>${formatTxnVal(t.Amount, t.Type)}</td>
+              <td>${escHtml(t.Remarks || "-")}</td>
+            </tr>
+          `;
+        }).join("") : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No orders or payments recorded.</td></tr>';
+      } catch (e) {
+        showToast("Failed to load doctor history.", true);
+      }
+    }
+
+    function renderProfileContact(doc) {
+      if (currentUser && currentUser.role === "Field Staff") {
+        document.getElementById("kContact").innerHTML = `
+          <strong>Billing Address:</strong> ${escHtml(doc["Billing Address"] || "-")}, ${escHtml(doc.City || "-")}, ${escHtml(doc.State || "-")}
+        `;
+        return;
+      }
+      document.getElementById("kContact").innerHTML = `
+        <strong>Mobile:</strong> <a href="tel:${escHtml(doc.Mobile)}" style="color:var(--teal);font-weight:600;">${escHtml(doc.Mobile || "-")}</a> &nbsp;|&nbsp;
+        <strong>Email:</strong> ${escHtml(doc.Email || "-")}<br/>
+        <strong>Billing Address:</strong> ${escHtml(doc["Billing Address"] || "-")}, ${escHtml(doc.City || "-")}, ${escHtml(doc.State || "-")}
+      `;
+    }
+
+    function closeModal() { document.getElementById("kundaliModal").classList.add("hidden"); }
+
+    function toggleMetName() {
+      const isField = (currentUser && currentUser.role === "Field Staff");
+      if (!isField) {
+        document.getElementById("metPersonName").classList.add("hidden");
+        document.getElementById("newNote").classList.remove("hidden");
+        document.getElementById("orderPayBlock").classList.remove("hidden");
+        return;
+      }
+      const val = document.getElementById("metWith").value;
+      const isNotMet = (val === "Not Met");
+      const showName = (val === "Assistant" || val === "Office Staff");
+
+      document.getElementById("metPersonName").classList.toggle("hidden", !showName);
+      if (!showName) document.getElementById("metPersonName").value = "";
+
+      document.getElementById("newNote").classList.remove("hidden");
+      document.getElementById("orderPayBlock").classList.toggle("hidden", isNotMet);
+    }
+
+    function toggleTxnFields() {
+      const val = document.getElementById("txnType").value;
+      const isField = (currentUser && currentUser.role === "Field Staff");
+      const isSingle = (val === "Order" || val === "Payment");
+      const isBoth = (val === "Order & Payment Both");
+
+      document.getElementById("txnSingleWrap").classList.toggle("hidden", !isSingle);
+      document.getElementById("txnAmount").classList.toggle("hidden", !(isSingle && !isField));
+      document.getElementById("txnAttachment").classList.toggle("hidden", !(isSingle && isField));
+
+      document.getElementById("txnBothWrap").classList.toggle("hidden", !isBoth);
+      document.getElementById("txnOrderAmount").classList.toggle("hidden", !(isBoth && !isField));
+      document.getElementById("txnPayAmount").classList.toggle("hidden", !(isBoth && !isField));
+      document.getElementById("txnOrderAttachment").classList.toggle("hidden", !(isBoth && isField));
+      document.getElementById("txnPayAttachment").classList.toggle("hidden", !(isBoth && isField));
+
+      document.getElementById("txnRemarks").classList.toggle("hidden", !(isSingle || isBoth));
+    }
+
+    async function saveCombinedActivity() {
+      const isField = (currentUser.role === "Field Staff");
+      const isOffice = (currentUser.role === "Office Staff");
+      const metWith = isField ? document.getElementById("metWith").value : "";
+      const isNotMet = (isField && metWith === "Not Met");
+
+      let notes = document.getElementById("newNote").value.trim();
+      const txnType = document.getElementById("txnType").value;
+      const remarks = document.getElementById("txnRemarks").value.trim();
+
+      if (isNotMet) {
+        if (!notes) return showToast("Please enter discussion summary / feedback.", true);
+        notes = `[Not Met] ${notes}`;
+      } else {
+        if (!notes) return showToast("Please enter discussion summary / notes.", true);
+        if (isOffice) {
+          notes = `[${document.getElementById("callMode").value}] ${notes}`;
+        } else if (isField) {
+          if (metWith === "Assistant" || metWith === "Office Staff") {
+            const personName = document.getElementById("metPersonName").value.trim();
+            if (!personName) return showToast("Please mention the name of the " + metWith + ".", true);
+            notes = `[Met: ${metWith} - ${personName}] ${notes}`;
+          } else {
+            notes = `[Met: Doctor] ${notes}`;
+          }
+        }
+
+        if (!txnType) return showToast("Please select Order, Payment, Both, or No Order / No Payment.", true);
+
+        if (txnType === "Order" || txnType === "Payment") {
+          if (isField && !document.getElementById("txnAttachment").files[0]) {
+            return showToast("Photo attachment is mandatory for " + txnType + ".", true);
+          }
+          if (!isField && !document.getElementById("txnAmount").value.trim()) {
+            return showToast("Please enter Amount (INR) for " + txnType + ".", true);
+          }
+        } else if (txnType === "Order & Payment Both") {
+          if (isField) {
+            if (!document.getElementById("txnOrderAttachment").files[0] || !document.getElementById("txnPayAttachment").files[0]) {
+              return showToast("Both Order photo and Payment photo are mandatory.", true);
+            }
+          } else {
+            if (!document.getElementById("txnOrderAmount").value.trim() || !document.getElementById("txnPayAmount").value.trim()) {
+              return showToast("Please enter both Order Amount and Payment Amount.", true);
+            }
+          }
+        }
+      }
+
+      const btn = document.getElementById("interactionBtn");
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const finalNote = (!isNotMet && txnType === "No Order / No Payment")
+          ? `${notes} [No Order / No Payment]` : notes;
+
+        await apiCall({
+          action: "addInteraction",
+          zone: selectedDoc.Zone,
+          ledgerName: selectedDoc.LedgerName,
+          staffName: currentUser.name,
+          staffType: currentUser.role,
+          notes: finalNote
+        });
+
+        if (!isNotMet && (txnType === "Order" || txnType === "Payment")) {
+          if (isField) {
+            const f = document.getElementById("txnAttachment").files[0];
+            await apiCall({
+              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
+              type: txnType, remarks, fileData: await fileToBase64(f), fileName: f.name, mimeType: f.type
+            });
+          } else {
+            await apiCall({
+              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
+              type: txnType, amount: document.getElementById("txnAmount").value.trim(), remarks
+            });
+          }
+        } else if (!isNotMet && txnType === "Order & Payment Both") {
+          if (isField) {
+            const fOrd = document.getElementById("txnOrderAttachment").files[0];
+            const fPay = document.getElementById("txnPayAttachment").files[0];
+            await apiCall({
+              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
+              type: "Order", remarks, fileData: await fileToBase64(fOrd), fileName: fOrd.name, mimeType: fOrd.type
+            });
+            await apiCall({
+              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
+              type: "Payment", remarks, fileData: await fileToBase64(fPay), fileName: fPay.name, mimeType: fPay.type
+            });
+          } else {
+            await apiCall({
+              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
+              type: "Order", amount: document.getElementById("txnOrderAmount").value.trim(), remarks
+            });
+            await apiCall({
+              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
+              type: "Payment", amount: document.getElementById("txnPayAmount").value.trim(), remarks
+            });
+          }
+        }
+
+        showToast("Report saved successfully.");
+        openProfile(selectedDoc);
+      } catch (e) {
+        showToast("Failed to save report. Please try again.", true);
+      }
+
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+
+    function toggleEditContact(show) {
+      document.getElementById("editContactBox").classList.toggle("hidden", !show);
+      if (show && selectedDoc) {
+        document.getElementById("editMobile").value = selectedDoc.Mobile || "";
+        document.getElementById("editEmail").value = selectedDoc.Email || "";
+        document.getElementById("editAddress").value = selectedDoc["Billing Address"] || "";
+      }
+    }
+
+    async function saveDoctorContact() {
+      const mobile = document.getElementById("editMobile").value.trim();
+      const email = document.getElementById("editEmail").value.trim();
+      const address = document.getElementById("editAddress").value.trim();
+      const btn = document.getElementById("saveContactBtn");
+      btn.textContent = "Saving...";
+      btn.disabled = true;
+
+      try {
+        const res = await apiCall({
+          action: "updateDoctorContact",
+          zone: selectedDoc.Zone,
+          ledgerName: selectedDoc.LedgerName,
+          mobile, email, address
+        });
+        if (res.status === "success") {
+          selectedDoc.Mobile = mobile;
+          selectedDoc.Email = email;
+          selectedDoc["Billing Address"] = address;
+          renderProfileContact(selectedDoc);
+          toggleEditContact(false);
+          renderDoctors();
+          showToast("Contact details updated.");
+        } else {
+          showToast(res.message || "Update failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error updating contact.", true);
+      }
+      btn.textContent = "Save Changes";
+      btn.disabled = false;
+    }
+
+    function toggleEditOutstanding(show) {
+      document.getElementById("editOutBox").classList.toggle("hidden", !show);
+      if (show && selectedDoc) {
+        document.getElementById("editOutInput").value = parseFloat(selectedDoc.Outstanding) || 0;
+        document.getElementById("editOutInput").focus();
+      }
+    }
+
+    async function saveOutstanding() {
+      const val = document.getElementById("editOutInput").value.trim();
+      if (val === "" || isNaN(parseFloat(val))) return showToast("Please enter a valid amount.", true);
+
+      const btn = document.getElementById("saveOutBtn");
+      btn.disabled = true;
+      btn.textContent = "...";
+      try {
+        const res = await apiCall({
+          action: "updateDoctorOutstanding",
+          zone: selectedDoc.Zone,
+          ledgerName: selectedDoc.LedgerName,
+          amount: parseFloat(val)
+        });
+        if (res.status === "success") {
+          selectedDoc.Outstanding = res.outstanding;
+          document.getElementById("kOutstanding").textContent = "INR " + res.outstanding;
+          toggleEditOutstanding(false);
+          showToast("Outstanding amount updated.");
+        } else {
+          showToast(res.message || "Update failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error updating outstanding.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Save";
+    }
+
+	function toggleEditLastFY(show) {
+      document.getElementById("editLastFYBox").classList.toggle("hidden", !show);
+      if (show && selectedDoc) {
+        document.getElementById("editLastFYInput").value = parseFloat(selectedDoc.Last_FY_Business) || 0;
+        document.getElementById("editLastFYInput").focus();
+      }
+    }
+
+    async function saveLastFY() {
+      const val = document.getElementById("editLastFYInput").value.trim();
+      if (val === "" || isNaN(parseFloat(val))) return showToast("Please enter a valid amount.", true);
+
+      const btn = document.getElementById("saveLastFYBtn");
+      btn.disabled = true;
+      btn.textContent = "...";
+      try {
+        const res = await apiCall({
+          action: "updateLastFYBusiness",
+          zone: selectedDoc.Zone,
+          ledgerName: selectedDoc.LedgerName,
+          amount: parseFloat(val)
+        });
+        if (res.status === "success") {
+          selectedDoc.Last_FY_Business = res.lastFYBusiness;
+          document.getElementById("kLastFY").textContent = "INR " + res.lastFYBusiness;
+          toggleEditLastFY(false);
+          showToast("Last FY Business updated.");
+        } else {
+          showToast(res.message || "Update failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error updating Last FY Business.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Save";
+    }
+
+	function toggleEditCurrFY(show) {
+      document.getElementById("editCurrFYBox").classList.toggle("hidden", !show);
+      if (show && selectedDoc) {
+        document.getElementById("editCurrFYInput").value = parseFloat(selectedDoc.Current_FY_Business) || 0;
+        document.getElementById("editCurrFYInput").focus();
+      }
+    }
+
+    async function saveCurrFY() {
+      const val = document.getElementById("editCurrFYInput").value.trim();
+      if (val === "" || isNaN(parseFloat(val))) return showToast("Please enter a valid amount.", true);
+
+      const btn = document.getElementById("saveCurrFYBtn");
+      btn.disabled = true;
+      btn.textContent = "...";
+      try {
+        const res = await apiCall({
+          action: "updateCurrentFYBusiness",
+          zone: selectedDoc.Zone,
+          ledgerName: selectedDoc.LedgerName,
+          amount: parseFloat(val)
+        });
+        if (res.status === "success") {
+          selectedDoc.Current_FY_Business = res.currentFYBusiness;
+          document.getElementById("kCurrentFY").textContent = "INR " + res.currentFYBusiness;
+          toggleEditCurrFY(false);
+          showToast("Current FY Business updated.");
+        } else {
+          showToast(res.message || "Update failed.", true);
+        }
+      } catch (e) {
+        showToast("Server error updating Current FY Business.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Save";
+    }
+
+    async function updateClinicGPS() {
+      if (!navigator.geolocation) return showToast("Geolocation not supported.", true);
+      const isField = (currentUser.role === "Field Staff");
+
+      const ok = await showConfirm(
+        "Update Clinic GPS",
+        isField
+          ? `Submit your current GPS location for "${selectedDoc.LedgerName}" to Manager for approval?`
+          : `Update exact clinic GPS for "${selectedDoc.LedgerName}" using your current location?`,
+        isField ? "Submit for Approval" : "Update GPS",
+        false
+      );
+      if (!ok) return;
+
+      const btn = document.getElementById("updateGpsBtn");
+      btn.textContent = "Capturing GPS...";
+      btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(async pos => {
+        try {
+          if (isField) {
+            const res = await apiCall({
+              action: "requestDoctorGPS",
+              zone: selectedDoc.Zone,
+              ledgerName: selectedDoc.LedgerName,
+              drName: selectedDoc.Dr_Name || "",
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              requestedBy: currentUser.name
+            });
+            if (res.status === "success") {
+              document.getElementById("updateGpsBtn").classList.add("hidden");
+              document.getElementById("gpsPendingBadge").classList.remove("hidden");
+              showToast(res.message);
+            } else {
+              showToast(res.message || "Request failed.", true);
+            }
+          } else {
+            const res = await apiCall({
+              action: "updateDoctorGPS",
+              zone: selectedDoc.Zone,
+              ledgerName: selectedDoc.LedgerName,
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude
+            });
+            if (res.status === "success") {
+              selectedDoc.Lat = pos.coords.latitude;
+              selectedDoc.Lng = pos.coords.longitude;
+              renderDoctors();
+              showToast("Exact clinic GPS updated!");
+            } else {
+              showToast(res.message || "GPS update failed.", true);
+            }
+          }
+        } catch (e) {
+          showToast("Server error updating GPS.", true);
+        }
+        btn.innerHTML = SVG.mapPin + " Update Exact Clinic GPS";
+        btn.disabled = false;
+      }, () => {
+        showToast("GPS permission denied.", true);
+        btn.innerHTML = SVG.mapPin + " Update Exact Clinic GPS";
+        btn.disabled = false;
+      }, { enableHighAccuracy: true });
+    }
+
+    // ================= MAPS & GPS =================
+    function initMap() {
+      if (!mainMapObj) {
+        mainMapObj = L.map("mainMap").setView([22.9734, 78.6569], 5);
+        L.tileLayer(MAP_TILE_URL, { maxNativeZoom: 17, maxZoom: 19, attribution: MAP_ATTRIBUTION }).addTo(mainMapObj);
+      }
+    }
+
+    function refreshMapModule() {
+      if (currentUser.role === "Field Staff") sendGPS("ping");
+      else loadAdminData();
+    }
+
+    function getDutyStorageKey() {
+      const today = new Date().toISOString().slice(0, 10);
+      const uname = (currentUser && currentUser.username) ? currentUser.username : "user";
+      return `HATVET_DUTY_${uname}_${today}`;
+    }
+
+    function formatRemainingHMS(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function formatRemainingReadable(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${hrs}h ${mins}m ${secs}s`;
+    }
+
+    function setPunchInVisualState(punchedIn) {
+      isPunchedInToday = punchedIn;
+      const inBtn = document.getElementById("punchInBtn");
+      if (!inBtn) return;
+      if (punchedIn) {
+        inBtn.disabled = true;
+        inBtn.classList.remove("btn-teal");
+        inBtn.classList.add("btn-punched-in");
+        inBtn.textContent = "Punched In";
+      } else {
+        inBtn.disabled = false;
+        inBtn.classList.remove("btn-punched-in");
+        inBtn.classList.add("btn-teal");
+        inBtn.textContent = "Punch In";
+      }
+    }
+
+	function startStationaryMonitor(lat, lng) {
+  lastMovedLat = lat; lastMovedLng = lng; lastMovedTime = Date.now();
+  stationaryAlertActive = false;
+  if (stationaryCheckInterval) clearInterval(stationaryCheckInterval);
+  stationaryCheckInterval = setInterval(checkStationaryStatus, 60000);
+}
+function stopStationaryMonitor() {
+  if (stationaryCheckInterval) { clearInterval(stationaryCheckInterval); stationaryCheckInterval = null; }
+  lastMovedLat = null; lastMovedLng = null; lastMovedTime = null; stationaryAlertActive = false;
+}
+function updateMovementTracker(lat, lng) {
+  if (!isPunchedInToday) return;
+  if (lastMovedLat === null || lastMovedLng === null) { startStationaryMonitor(lat, lng); return; }
+  if (getDistanceKm(lastMovedLat, lastMovedLng, lat, lng) >= MOVEMENT_THRESHOLD_KM) {
+    lastMovedLat = lat; lastMovedLng = lng; lastMovedTime = Date.now(); stationaryAlertActive = false;
+  } else { checkStationaryStatus(); }
+}
+function checkStationaryStatus() {
+  if (!isPunchedInToday || !lastMovedTime || stationaryAlertActive) return;
+  if (Date.now() - lastMovedTime >= STATIONARY_LIMIT_MS) {
+    stationaryAlertActive = true;
+    document.getElementById("stationaryAlertModal").classList.remove("hidden");
+  }
+}
+function acknowledgeStationaryAlert() {
+  document.getElementById("stationaryAlertModal").classList.add("hidden");
+  lastMovedTime = Date.now(); stationaryAlertActive = false;
+}
+function restoreDutyStateIfAny() {
+  setPunchInVisualState(Boolean(localStorage.getItem(getDutyStorageKey())));
+}
+function handlePunchInClick() { if (!isPunchedInToday) sendGPS("punch_in"); }
+function handlePunchOutClick() { sendGPS("punch_out"); }
+
+    function startFieldGPS() {
+      initMap();
+      restoreDutyStateIfAny();
+      sendGPS("ping");
+      if (gpsInterval) clearInterval(gpsInterval);
+      gpsInterval = setInterval(() => sendGPS("ping"), 120000);
+    }
+
+    function sendGPS(mode) {
+      const badge = document.getElementById("gpsBadge");
+      const status = document.getElementById("gpsStatus");
+      if (!navigator.geolocation) {
+        badge.textContent = "Unsupported";
+        status.textContent = "Geolocation is not supported by your browser.";
+        return;
+      }
+      badge.className = "badge badge-warn";
+      badge.textContent = "Locating...";
+      navigator.geolocation.getCurrentPosition(async pos => {
+        myLat = pos.coords.latitude;
+        myLng = pos.coords.longitude;
+        try {
+          const res = await apiCall({
+            action: "updateLocation",
+            staffName: currentUser.name,
+            zone: activeZone,
+            lat: myLat, lng: myLng, mode
+          });
+          badge.className = "badge badge-teal";
+          badge.textContent = "GPS Active";
+          const label = mode === "punch_in" ? "Punched In" : mode === "punch_out" ? "Punched Out" : "Live";
+          status.textContent = `${label} at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
+	   if (mode === "punch_in") {
+  localStorage.setItem(getDutyStorageKey(), "1");
+  setPunchInVisualState(true);
+  startStationaryMonitor(myLat, myLng);
+} else if (mode === "punch_out") {
+  localStorage.removeItem(getDutyStorageKey());
+  setPunchInVisualState(false);
+  stopStationaryMonitor();
+} else if (mode === "ping" && isPunchedInToday) {
+  updateMovementTracker(myLat, myLng);
+}
+          if (mode !== "ping") showToast(label + " recorded successfully.");
+          plotFieldMap();
+        } catch (e) {
+          showToast("Failed to sync GPS.", true);
+        }
+      }, () => {
+        badge.className = "badge badge-danger";
+        badge.textContent = "Permission Denied";
+        status.textContent = "Enable browser location permission to track attendance.";
+      }, { enableHighAccuracy: true });
+    }
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+	const registeredPinIcon = L.divIcon({
+  className: "custom-reg-pin",
+  html: `<svg width="26" height="38" viewBox="0 0 24 36"><path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24C24 5.37 18.63 0 12 0z" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#FFFFFF"/></svg>`,
+  iconSize: [26, 38], iconAnchor: [13, 38], popupAnchor: [0, -34]
+});
+const prospectivePinIcon = L.divIcon({
+  className: "custom-prospective-pin",
+  html: `<svg width="26" height="38" viewBox="0 0 24 36"><path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24C24 5.37 18.63 0 12 0z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#FFFFFF"/></svg>`,
+  iconSize: [26, 38], iconAnchor: [13, 38], popupAnchor: [0, -34]
+});
+const closedPinIcon = L.divIcon({
+  className: "custom-closed-pin",
+  html: `<svg width="26" height="38" viewBox="0 0 24 36"><path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 24 12 24s12-15 12-24C24 5.37 18.63 0 12 0z" fill="#DC2626" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#FFFFFF"/></svg>`,
+  iconSize: [26, 38], iconAnchor: [13, 38], popupAnchor: [0, -34]
+});
+const staffPinIcon = L.divIcon({
+  className: "custom-staff-pin",
+  html: `<div style="width:22px;height:22px;border-radius:50%;background:#16A34A;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(0,0,0,0.35);"></div>`,
+  iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -12]
+});
+
+	function plotFieldMap() {
+      if (!mainMapObj) return;
+      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
+      mapMarkers = [];
+      const maxKm = Number(document.getElementById("radiusFilter").value);
+
+      // 1. Field Staff Current Location (Green)
+      if (myLat && myLng) {
+        const me = L.circleMarker([myLat, myLng], { radius: 9, color: "#15803D", fillColor: "#16A34A", fillOpacity: 0.9 })
+          .addTo(mainMapObj).bindPopup("<strong>Your Current Location</strong>");
+        mapMarkers.push(me);
+        mainMapObj.setView([myLat, myLng], maxKm <= 10 ? 12 : 10);
+      }
+
+      // 2. Registered Clients (Royal Blue Pin)
+      allDoctors.forEach(d => {
+        const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
+        if (isNaN(lat) || isNaN(lng)) return;
+        let distText = "";
+        if (myLat && myLng) {
+          const dist = getDistanceKm(myLat, myLng, lat, lng);
+          if (dist > maxKm) return;
+          distText = `<br/>Distance: <strong>${dist.toFixed(1)} km</strong>`;
+        }
+        const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+        const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(`
+          <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client</span><br/>
+          <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}${distText}<br/>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
+            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
+              ${SVG.navArrow} Get Direction
+            </a>
+          </div>
+        `);
+        mapMarkers.push(m);
+      });
+
+      // 3. Prospective Clients / Unregistered (Amber Pin)
+      unregisteredDoctors.forEach(u => {
+        const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
+        if (isNaN(lat) || isNaN(lng)) return;
+
+        let distText = "";
+        if (myLat && myLng) {
+          const dist = getDistanceKm(myLat, myLng, lat, lng);
+          if (dist > maxKm) return;
+          distText = `<br/>Distance: <strong>${dist.toFixed(1)} km</strong>`;
+        }
+
+        const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+        const m = L.marker([lat, lng], { icon: prospectivePinIcon }).addTo(mainMapObj).bindPopup(`
+          <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
+          <strong>${escHtml(u.Name || "-")}</strong>${distText}<br/>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
+            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
+              ${SVG.navArrow} Get Direction
+            </a>
+          </div>
+        `);
+        mapMarkers.push(m);
+      });
+
+      // 4. Closed Ledgers (Red Pin)
+      closedLedgersCache.forEach(c => {
+        const lat = parseFloat(c.Lat), lng = parseFloat(c.Lng);
+        if (isNaN(lat) || isNaN(lng)) return;
+
+        let distText = "";
+        if (myLat && myLng) {
+          const dist = getDistanceKm(myLat, myLng, lat, lng);
+          if (dist > maxKm) return;
+          distText = `<br/>Distance: <strong>${dist.toFixed(1)} km</strong>`;
+        }
+
+        const m = L.marker([lat, lng], { icon: closedPinIcon }).addTo(mainMapObj).bindPopup(`
+          <span class="badge badge-danger" style="margin-bottom:4px;">Closed Ledger</span><br/>
+          <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}${distText}<br/>
+          <small style="color:var(--muted);">Closed On: ${escHtml(c.Closed_At || "-")}</small>
+        `);
+        mapMarkers.push(m);
+      });
+    }
+
+	function plotAdminMap() {
+      if (!mainMapObj) return;
+      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
+      mapMarkers = [];
+      const bounds = [];
+
+      // 1. Field Staff Live Locations
+      adminCache.attendance.forEach(a => {
+        const lat = parseFloat(a.Live_Lat), lng = parseFloat(a.Live_Lng);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          const m = L.marker([lat, lng], { icon: staffPinIcon }).addTo(mainMapObj)
+            .bindPopup(`
+              <span class="badge badge-teal" style="margin-bottom:4px;">Field Staff</span><br/>
+              <strong>${escHtml(a.Staff_Name)}</strong> (${escHtml(a.Zone)})<br/>
+              Punch In: ${escHtml(a.Punch_In)}<br/>
+              Location: ${escHtml(a.Logout_Location || a.Last_Ping || "-")}
+            `);
+          mapMarkers.push(m);
+          bounds.push([lat, lng]);
+        }
+      });
+
+      // 2. Registered Doctors (Active Zone)
+      const zoneDocs = (activeZone === "ALL")
+        ? allDoctors
+        : allDoctors.filter(d => String(d.Zone || "").trim().toLowerCase() === String(activeZone).trim().toLowerCase());
+
+      zoneDocs.forEach(d => {
+        const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
+        if (isNaN(lat) || isNaN(lng)) return;
+        const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+        const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(`
+          <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client (${escHtml(d.Zone)})</span><br/>
+          <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}<br/>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
+            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
+              ${SVG.navArrow} Get Direction
+            </a>
+          </div>
+        `);
+        mapMarkers.push(m);
+        bounds.push([lat, lng]);
+      });
+
+      // 3. Unregistered Doctors (Active Zone)
+      const zoneUnreg = (activeZone === "ALL")
+        ? unregisteredDoctors
+        : unregisteredDoctors.filter(u => !u.Zone || String(u.Zone).trim().toLowerCase() === String(activeZone).trim().toLowerCase());
+
+      zoneUnreg.forEach(u => {
+        const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
+        if (isNaN(lat) || isNaN(lng)) return;
+        const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+        const m = L.marker([lat, lng], { icon: prospectivePinIcon }).addTo(mainMapObj).bindPopup(`
+          <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
+          <strong>${escHtml(u.Name || "-")}</strong><br/>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
+            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
+              ${SVG.navArrow} Get Direction
+            </a>
+          </div>
+        `);
+        mapMarkers.push(m);
+        bounds.push([lat, lng]);
+      });
+	const zoneClosed = (activeZone === "ALL")
+  ? closedLedgersCache
+  : closedLedgersCache.filter(c => String(c.Zone || "").trim().toLowerCase() === String(activeZone).trim().toLowerCase());
+
+zoneClosed.forEach(c => {
+  const lat = parseFloat(c.Lat), lng = parseFloat(c.Lng);
+  if (isNaN(lat) || isNaN(lng)) return;
+  const m = L.marker([lat, lng], { icon: closedPinIcon }).addTo(mainMapObj).bindPopup(`
+    <span class="badge badge-danger" style="margin-bottom:4px;">Closed Ledger (${escHtml(c.Zone)})</span><br/>
+    <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}<br/>
+    <small style="color:var(--muted);">Closed By: ${escHtml(c.Closed_By || "-")} (${escHtml(c.Closed_At || "-")})</small>
+  `);
+  mapMarkers.push(m);
+  bounds.push([lat, lng]);
+});
+
+      if (bounds.length && activeZone !== "ALL") {
+        mainMapObj.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+      }
+    }
+
+    // ================= CSV EXPORTS =================
+    function downloadCsv(filename, lines) {
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function escCsv(v) { return `"${String(v ?? "").replace(/"/g, '""').replace(/\r?\n/g, " ")}"`; }
+
+    function exportSingleDoctorReport() {
+      if (!selectedDoc) return;
+      const isField = (currentUser && currentUser.role === "Field Staff");
+      const lines = [
+        "DOCTOR PROFILE SUMMARY",
+        ["Ledger Name", escCsv(selectedDoc.LedgerName)].join(","),
+        ["Doctor Name", escCsv(selectedDoc.Dr_Name)].join(","),
+        ["Zone", escCsv(selectedDoc.Zone)].join(",")
+      ];
+      if (!isField) {
+        lines.push(
+          ["Mobile", escCsv(selectedDoc.Mobile)].join(","),
+          ["Email", escCsv(selectedDoc.Email)].join(",")
+        );
+      }
+      lines.push(
+        ["Billing Address", escCsv((selectedDoc["Billing Address"] || "") + ", " + (selectedDoc.City || "") + ", " + (selectedDoc.State || ""))].join(",")
+      );
+      if (!isField) {
+        lines.push(["Outstanding", escCsv("INR " + (parseFloat(selectedDoc.Outstanding) || 0))].join(","));
+      }
+      lines.push(
+        "",
+        "INTERACTION HISTORY (LATEST FIRST)",
+        ["Date & Time", "Staff Name", "Department", "Notes"].join(",")
+      );
+      if (selectedDocInts.length) {
+        selectedDocInts.forEach(i => lines.push([escCsv(i.Date_Time), escCsv(i.Staff_Name), escCsv(i.Staff_Type), escCsv(i.Notes)].join(",")));
+      } else lines.push("No interaction records found.");
+
+      lines.push("", "ORDERS & PAYMENTS HISTORY (LATEST FIRST)", ["Date", "Type", "Amount / Photo Link", "Remarks"].join(","));
+      if (selectedDocTxns.length) {
+        selectedDocTxns.forEach(t => lines.push([escCsv(t.Date), escCsv(t.Type), escCsv(t.Amount), escCsv(t.Remarks)].join(",")));
+      } else lines.push("No orders or payments recorded.");
+
+      const safeName = String(selectedDoc.LedgerName || "Doctor").replace(/[^a-zA-Z0-9_-]/g, "_");
+      downloadCsv(`${safeName}_Full_Report_${new Date().toISOString().slice(0,10)}.csv`, lines);
+      showToast("Doctor report downloaded.");
+    }
+
+    async function exportReport() {
+      showToast("Generating doctors report...");
+      try {
+        const res = await apiCall({ action: "getExportReport", zone: activeZone });
+        const rows = res.rows || [];
+        if (!rows.length) return showToast("No records to export.", true);
+        const headers = ["Ledger Name","Doctor Name","Zone","Mobile","Email","Billing Address","City","State","Last Interaction","Last to Last Interaction","3rd Last Interaction","Last Order","Last Payment"];
+        const keys = ["Ledger_Name","Doctor_Name","Zone","Mobile","Email","Billing_Address","City","State","Last_Interaction","Last_to_Last_Interaction","Third_Last_Interaction","Last_Order","Last_Payment"];
+        const lines = [headers.join(",")];
+        rows.forEach(r => lines.push(keys.map(k => escCsv(r[k])).join(",")));
+        downloadCsv(`Hatvet_CRM_Report_${activeZone}_${new Date().toISOString().slice(0,10)}.csv`, lines);
+        showToast("Doctors report downloaded.");
+      } catch (e) {
+        showToast("Export failed.", true);
+      }
+    }
+
+    function openDateExport(type) {
+      pendingExportType = type;
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("exportFromDate").value = today;
+      document.getElementById("exportToDate").value = today;
+      const titles = {
+        attendance: "Download Attendance Report",
+        interactions: "Download Activity Report",
+        transactions: "Download Orders & Payments"
+      };
+      document.getElementById("dateExportTitle").textContent = titles[type] || "Download Report";
+
+      const staffWrap = document.getElementById("exportStaffWrap");
+      if (type === "attendance") {
+        staffWrap.classList.remove("hidden");
+        const fieldStaffNames = [...new Set(
+          (adminCache.users || [])
+            .filter(u => String(u.Role || "").trim().toLowerCase() === "field staff")
+            .map(u => String(u.Name || "").trim())
+            .filter(Boolean)
+        )].sort();
+        const sel = document.getElementById("exportStaffSelect");
+        sel.innerHTML = `<option value="ALL">All Field Staff</option>` +
+          fieldStaffNames.map(name => `<option value="${escHtml(name)}">${escHtml(name)}</option>`).join("");
+      } else {
+        staffWrap.classList.add("hidden");
+      }
+
+      document.getElementById("dateExportModal").classList.remove("hidden");
+    }
+
+    function closeDateExport() { document.getElementById("dateExportModal").classList.add("hidden"); }
+
+    async function runDateExport() {
+      const fromDate = document.getElementById("exportFromDate").value;
+      const toDate = document.getElementById("exportToDate").value;
+      if (!fromDate || !toDate || fromDate > toDate) return showToast("Select a valid date range.", true);
+
+      const staffName = pendingExportType === "attendance"
+        ? document.getElementById("exportStaffSelect").value
+        : "ALL";
+
+      const btn = document.getElementById("confirmDateExportBtn");
+      btn.textContent = "Generating...";
+      btn.disabled = true;
+
+      try {
+        const res = await apiCall({
+          action: "exportAdminReport",
+          reportType: pendingExportType,
+          zone: activeZone,
+          fromDate, toDate, staffName
+        });
+        const rows = res.rows || [];
+        if (!rows.length) {
+          showToast("No records found for selected criteria.", true);
+        } else {
+          let headers, keys, filename;
+          if (pendingExportType === "attendance") {
+            headers = ["Date","Staff Name","Zone","Punch In","Punch Out","Location"];
+            keys = ["Date","Staff_Name","Zone","Punch_In","Punch_Out","Logout_Location"];
+            const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
+            filename = `Attendance_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
+          } else if (pendingExportType === "interactions") {
+            headers = ["Date & Time","Zone","Ledger Name","Staff Name","Department","Notes"];
+            keys = ["Date_Time","Zone","Ledger Name","Staff_Name","Staff_Type","Notes"];
+            filename = `Activity_${activeZone}_${fromDate}_to_${toDate}.csv`;
+          } else {
+            headers = ["Date","Zone","Ledger Name","Type","Amount / Photo","Remarks"];
+            keys = ["Date","Zone","Ledger Name","Type","Amount","Remarks"];
+            filename = `Transactions_${activeZone}_${fromDate}_to_${toDate}.csv`;
+          }
+          const lines = [headers.join(",")];
+          rows.forEach(r => lines.push(keys.map(k => escCsv(r[k])).join(",")));
+          downloadCsv(filename, lines);
+          closeDateExport();
+          showToast("Report downloaded successfully.");
+        }
+      } catch (e) {
+        showToast("Failed to download report.", true);
+      }
+      btn.textContent = "Download CSV";
+      btn.disabled = false;
+    }
+
+	async function logout() {
+      if (gpsInterval) clearInterval(gpsInterval);
+      stopStationaryMonitor();
+      if (currentUser) {
+        localStorage.removeItem(getDutyStorageKey());
+      }
+      setPunchInVisualState(false);
+      document.getElementById("stationaryAlertModal").classList.add("hidden");
+
+      // Screen ko turant login page par le aayein (3-4 sec ka wait nahi hoga)
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+
+      if (currentUser && currentUser.role === "Field Staff" && myLat && myLng) {
+        try {
+          fetch(API_URL, {
+            method: "POST",
+            keepalive: true,
+            body: JSON.stringify({
+              action: "updateLocation",
+              sessionToken: sessionToken,
+              staffName: currentUser.name,
+              zone: activeZone,
+              lat: myLat,
+              lng: myLng,
+              mode: "logout"
+            })
+          }).catch(() => {});
+        } catch (err) {
+          console.warn("Logout location sync failed:", err);
+        }
+      }
+
+      document.getElementById("loginUser").value = "";
+      document.getElementById("loginPass").value = "";
+      const lz = document.getElementById("loginZone");
+      if (lz) {
+        lz.innerHTML = '<option value="">-- Enter Username First --</option>';
+        lz.disabled = true;
+      }
+      document.getElementById("loginErr").textContent = "";
+      const passInp = document.getElementById("loginPass");
+      if (passInp) passInp.type = "password";
+      const toggleBtn = document.querySelector(".pass-toggle");
+      if (toggleBtn) toggleBtn.textContent = "Show";
+
+      sessionToken = "";
+      currentUser = null;
+    }
+
+	async function loadUnregisteredDoctors() {
+      try {
+        const res = await apiCall({ action: "getUnregisteredDoctors", zone: activeZone });
+        unregisteredDoctors = (res.doctors || []).map((u, idx) => ({ ...u, _uIdx: idx }));
+        renderUnregisteredDoctors();
+        if (currentUser && currentUser.role === "Field Staff") plotFieldMap();
+      } catch (err) {
+        console.warn("Failed to load unregistered doctors:", err);
+        showToast("Failed to load unregistered doctors.", true);
+      }
+    }
+
+    function renderUnregisteredDoctors() {
+      const container = document.getElementById("unregList");
+      if (!container) return;
+      const q = (document.getElementById("unregSearch").value || "").toLowerCase();
+      const list = unregisteredDoctors.filter(u =>
+        !q ||
+        String(u.Name || "").toLowerCase().includes(q) ||
+        String(u.Phones || "").toLowerCase().includes(q) ||
+        String(u.Fulladdress || "").toLowerCase().includes(q) ||
+        String(u["State Name"] || "").toLowerCase().includes(q)
+      );
+
+      document.getElementById("unregCount").textContent = `Showing ${list.length} prospective clients (${activeZone} Zone)`;
+      if (!list.length) {
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--muted);">No prospective clients found.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(u => `
+        <div class="doc-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <h4>${escHtml(u.Name || "-")}</h4>
+              <span class="badge badge-warn">Prospective Client</span>
+            </div>
+            <div class="doc-meta"><strong>Contact:</strong> ${escHtml(u.Phones || "-")}</div>
+            <div class="doc-meta">${escHtml(u.Fulladdress || "-")}</div>
+            <div class="doc-meta"><span class="badge badge-navy">${escHtml(u.Zone || activeZone)}</span> ${escHtml(u["State Name"] || "")}</div>
+          </div>
+          <div class="doc-actions">
+            <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openUnregProfile(idx) {
+      const u = unregisteredDoctors[idx];
+      if (!u) return;
+      selectedUnregDoc = u;
+
+      document.getElementById("upName").textContent = u.Name || "-";
+      document.getElementById("upClinic").textContent = u.Name || "-";
+      document.getElementById("upPhone").textContent = u.Phones || "-";
+      document.getElementById("upAddress").textContent = u.Fulladdress || "-";
+      document.getElementById("upState").textContent = u["State Name"] || "-";
+
+      const isField = (currentUser && currentUser.role === "Field Staff");
+      const isOffice = (currentUser && currentUser.role === "Office Staff");
+
+      // Get Direction sirf Field Staff ko show hoga
+      const dirBtn = document.getElementById("upDirBtn");
+      if (isField) {
+        const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
+        const dirUrl = u["Google Maps URL"] || (!isNaN(lat) && !isNaN(lng) ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : "");
+        dirBtn.href = dirUrl || "#";
+        dirBtn.classList.toggle("hidden", !dirUrl);
+      } else {
+        dirBtn.classList.add("hidden");
+      }
+
+      // Add to CRM button Field Staff & Office Staff ko show hoga
+      document.getElementById("upAddCrmBtn").classList.toggle("hidden", !(isField || isOffice));
+      document.getElementById("unregProfileModal").classList.remove("hidden");
+    }
+
+    function closeUnregProfile() {
+      document.getElementById("unregProfileModal").classList.add("hidden");
+    }
+
+    function openAddCrmFromUnreg() {
+      if (!selectedUnregDoc) return;
+      const u = selectedUnregDoc;
+      closeUnregProfile();
+      openAddDoctorModal();
+
+      // Auto-fill editable fields
+      selectedUnregRef = u.Name || "";
+      const mobMatch = String(u.Phones || "").match(/\d{10}/);
+      document.getElementById("newDrName").value = u.Name || "";
+      document.getElementById("newDrMobile").value = mobMatch ? mobMatch[0] : (u.Phones || "");
+      document.getElementById("newDrAddress").value = u.Fulladdress || "";
+      document.getElementById("newDrState").value = u["State Name"] || "";
+    }
+
+  </script>
+</body>
+</html>
