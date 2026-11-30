@@ -394,6 +394,30 @@
     .toast.error { border-left-color: var(--danger); }
     .mobile-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; display: none; }
 
+	/* ================= DUTY LOCK & LOCKED TABS ================= */
+    .nav-locked { opacity: 0.45; }
+    .duty-lock-card {
+      text-align: center;
+      padding: 36px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .duty-lock-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: #E0E7FF;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .duty-lock-icon .svg-icon { width: 26px; height: 26px; }
+
     /* ================= ADMIN MAP CONTROLS & TOGGLE ================= */
     .admin-map-controls {
       display: flex;
@@ -619,16 +643,17 @@
         text-overflow: ellipsis;
       }
       .gps-controls-row {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr 1.15fr;
-        gap: 6px !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
         width: 100%;
         margin-top: 8px;
       }
       .gps-controls-row button, .gps-controls-row select {
-        width: 100% !important;
-        padding: 8px 6px !important;
-        font-size: 12px !important;
+        flex: 1;
+        width: auto !important;
+        padding: 9px 8px !important;
+        font-size: 12.5px !important;
         border-radius: 10px;
         text-align: center;
       }
@@ -1051,6 +1076,22 @@
               </table>
             </div>
           </div>
+
+          <div id="rePunchApprovalCard" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" style="color:var(--navy);">Pending Re-Punch In Requests (Same-Day)</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Approve only if Field Staff needs to Punch In again on the same day after Punch Out.</div>
+              </div>
+              <button class="btn-outline btn-sm" onclick="loadRePunchRequests()">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Requested At</th><th>Zone</th><th>Staff Name</th><th>Reason</th><th>Action</th></tr></thead>
+                <tbody id="rePunchReqBody"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- MODULE: CLOSED LEDGERS (ADMIN, MANAGER, OFFICE STAFF) -->
@@ -1092,15 +1133,18 @@
               <div style="min-width:0;width:100%;">
                 <strong class="gps-strip-title">Attendance &amp; Live GPS Tracking</strong>
                 <div class="gps-status-row" style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span id="gpsBadge" class="badge badge-warn">GPS Standby</span>
-                  <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Waiting for location...</span>
+                  <span id="gpsBadge" class="badge badge-warn">Not Punched In</span>
+                  <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Checking today's duty status...</span>
                   <span id="fieldTodayCallsBadge" class="badge badge-navy" style="margin-left:auto;white-space:nowrap;">Calls: 0 (0.0 km)</span>
                 </div>
               </div>
               <div class="gps-controls-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <button id="punchInBtn" class="btn-teal btn-sm" onclick="handlePunchInClick()">Punch In</button>
-                <button id="punchOutBtn" class="btn-danger btn-sm" onclick="handlePunchOutClick()">Punch Out</button>
-                <select id="radiusFilter" class="btn-sm" style="width:auto;" onchange="plotFieldMap()">
+                <button id="punchOutBtn" class="btn-danger btn-sm hidden" onclick="handlePunchOutClick()">Punch Out</button>
+                <button id="reqRePunchBtn" class="btn-primary btn-sm hidden" style="margin-top:0;width:auto;" onclick="openRePunchModal()">Request Re-Punch In</button>
+                <span id="rePunchPendingBadge" class="badge badge-warn hidden" style="padding:7px 10px;">Pending Admin Approval</span>
+                <button id="refreshDutyBtn" class="btn-outline btn-sm hidden" onclick="loadMyTodayCalls(true)">Check Status</button>
+                <select id="radiusFilter" class="btn-sm hidden" style="width:auto;" onchange="plotFieldMap()">
                   <option value="5">Within 5 km</option>
                   <option value="10" selected>Within 10 km</option>
                   <option value="25">Within 25 km</option>
@@ -1111,7 +1155,17 @@
             </div>
           </div>
 
-          <div class="card map-main-card">
+          <div id="fieldDutyLockCard" class="card duty-lock-card hidden">
+            <div class="duty-lock-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3 id="dutyLockTitle" style="margin:0;color:var(--navy);font-size:17px;">Punch In Required</h3>
+            <p id="dutyLockMsg" style="margin:0;max-width:340px;font-size:13px;color:var(--muted);line-height:1.5;">
+              Please click the <strong>Punch In</strong> button above to access the Nearby Doctors Map and other CRM modules.
+            </p>
+          </div>
+
+          <div id="mapMainCard" class="card map-main-card">
             <div class="card-header">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
@@ -1143,7 +1197,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Staff Name</th><th>Zone</th><th>Punch In</th><th>Punch Out</th><th>Hrs</th></tr></thead>
+                <thead><tr><th>Staff Name</th><th>Zone</th><th>City</th><th>Travel Mode</th><th>Punch In</th><th>Punch Out</th><th>Hrs</th></tr></thead>
                 <tbody id="adminAttBody"></tbody>
               </table>
             </div>
@@ -1492,6 +1546,59 @@
   </div>
 </div>
 
+	<!-- PUNCH IN MANDATORY DETAILS MODAL (FIELD STAFF) -->
+  <div id="punchInModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:440px;">
+      <div class="card-header">
+        <h3 class="card-title">Duty Punch In Details</h3>
+        <button class="btn-outline btn-sm" onclick="closePunchInModal()">Close</button>
+      </div>
+     <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
+        Please select your <strong>City Name</strong> and <strong>Mode of Travel</strong> before punching in.
+      </p>
+
+      <label>City Name <span class="req">*</span></label>
+      <input type="text" id="punchCitySearch" placeholder="Type city name to filter list..." oninput="filterPunchCities()" style="margin-bottom:6px;" />
+      <select id="punchCitySelect" onchange="toggleOtherCityInput()">
+        <option value="">-- Select City --</option>
+      </select>
+      <input type="text" id="punchCityOther" class="hidden" placeholder="Enter your city / town name" style="margin-top:8px;" />
+
+      <label>Mode of Travel <span class="req">*</span></label>
+      <select id="punchTravelMode">
+        <option value="">-- Select Mode of Travel --</option>
+        <option value="Bike">Bike</option>
+        <option value="Public Transport">Public Transport</option>
+        <option value="Car">Car</option>
+        <option value="App-Based Cab Service (Ola/Uber)">App-Based Cab Service (Ola/Uber)</option>
+      </select>
+
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        <button id="confirmPunchInBtn" class="btn-teal" style="flex:1;" onclick="confirmPunchInSubmit()">Confirm &amp; Punch In</button>
+        <button class="btn-outline btn-sm" onclick="closePunchInModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RE-PUNCH IN REQUEST MODAL (FIELD STAFF) -->
+  <div id="rePunchModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:440px;">
+      <div class="card-header">
+        <h3 class="card-title">Request Re-Punch In (Admin Approval)</h3>
+        <button class="btn-outline btn-sm" onclick="closeRePunchModal()">Close</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
+        You have already punched out for today. Please provide a reason below to request Admin approval for a same-day re-punch in.
+      </p>
+      <label>Reason for Re-Punch In <span class="req">*</span></label>
+      <textarea id="rePunchReason" rows="3" placeholder="Example: Accidental punch out / Extra clinic visit scheduled..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button id="submitRePunchBtn" class="btn-teal btn-sm" onclick="submitRePunchRequest()">Send Request to Admin</button>
+        <button class="btn-outline btn-sm" onclick="closeRePunchModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DATE RANGE EXPORT MODAL -->
   <div id="dateExportModal" class="modal-bg hidden">
     <div class="modal" style="max-width:400px;">
@@ -1708,7 +1815,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbw0GK7jNrIxPJQ_p6nwMQC9B5T2hRGpADysn9mHkHGYPOe0q4Q8xeSXTg4Vpsv-CqsZ/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbwYfj4gV7wj2IXRMKNkf-ildsjy085Zpcr0K2se1tFL6ut7Wyn2Ep3CV4GD3dZRIEQ/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2055,24 +2162,29 @@ async function doLogin() {
         </button>
       `).join("") + moreBtnHtml;
 
+      fieldDataLoaded = false;
+      fieldDutyStatus = "NOT_PUNCHED_IN";
+      const lockCard = document.getElementById("fieldDutyLockCard");
+      const mapCard = document.getElementById("mapMainCard");
+      if (lockCard) lockCard.classList.add("hidden");
+      if (mapCard) mapCard.classList.remove("hidden");
+
       openModule(navItems[0].id);
 
-	if (isAdmin) {
+      if (isAdmin) {
         refreshAllData();
         loadUnregisteredDoctors();
         loadClosedLedgers();
         loadPendingDoctors("approval");
         loadCloseLedgerRequests();
         loadPendingGPS();
+        if (currentUser.role === "Admin") loadRePunchRequests();
       } else if (isBilling) {
         loadDoctors();
         loadPendingDoctors("approval");
-     } else if (isField) {
-        loadDoctors().then(() => startFieldGPS());
+      } else if (isField) {
+        applyFieldDutyState("NOT_PUNCHED_IN");
         loadMyTodayCalls();
-        loadUnregisteredDoctors();
-        loadClosedLedgers();
-        loadPendingDoctors("mine");
       } else {
         loadDoctors();
         loadUnregisteredDoctors();
@@ -2100,7 +2212,14 @@ async function doLogin() {
       modSettings: "User & Access Management"
     };
 
-    function openModule(modId) {
+   function openModule(modId) {
+      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN" && modId !== "modLiveMap") {
+        const msg = fieldDutyStatus === "PUNCHED_OUT" || fieldDutyStatus === "RE_PUNCH_PENDING"
+          ? "You have already punched out for today. Admin approval is required to regain access."
+          : "Please punch in first to access this section.";
+        showToast(msg, true);
+        modId = "modLiveMap";
+      }
       Object.keys(MODULE_TITLES).forEach(id => document.getElementById(id).classList.add("hidden"));
       document.getElementById(modId).classList.remove("hidden");
       document.getElementById("pageTitle").textContent = MODULE_TITLES[modId] || "CRM";
@@ -2125,9 +2244,13 @@ async function doLogin() {
           loadCloseLedgerRequests();
           loadPendingGPS();
         }
+        if (currentUser.role === "Admin") loadRePunchRequests();
       }
       if (modId === "modClosedLedgers") loadClosedLedgers();
       if (modId === "modLiveMap") {
+        if (currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN") {
+          return;
+        }
         initMap();
         setTimeout(() => {
           if (mainMapObj) mainMapObj.invalidateSize();
@@ -2153,6 +2276,7 @@ async function doLogin() {
         loadCloseLedgerRequests();
         loadPendingGPS();
       }
+      if (currentUser.role === "Admin") loadRePunchRequests();
     }
 
     function refreshAllData() {
@@ -3035,12 +3159,14 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
             <tr>
               <td>${escHtml(a.Staff_Name)}</td>
               <td>${escHtml(a.Zone)}</td>
+              <td>${escHtml(a.Work_City || "-")}</td>
+              <td>${escHtml(a.Travel_Mode || "-")}</td>
               <td>${escHtml(a.Punch_In || "-")}</td>
               <td>${escHtml(a.Punch_Out || "-")}</td>
               <td><strong>${escHtml(calcWorkHours(a.Punch_In, a.Punch_Out))}</strong></td>
             </tr>
           `).join("")
-        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No attendance records for today.</td></tr>';
+        : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No attendance records for today.</td></tr>';
 
       document.getElementById("adminRepBody").innerHTML = adminCache.interactions.length
         ? adminCache.interactions.map(r => `
@@ -3716,96 +3842,423 @@ function stopNativeBgTracking() {
   } catch (e) {}
 }
 
-function restoreDutyStateIfAny() {
-  const punched = Boolean(localStorage.getItem(getDutyStorageKey()));
-  setPunchInVisualState(punched);
-  if (punched) startNativeBgTracking();
+let fieldDutyStatus = "NOT_PUNCHED_IN";
+let fieldDataLoaded = false;
+
+const INDIA_CITIES = (
+  "Abohar|Agartala|Agra|Ahmedabad|Ahmednagar|Aizawl|Ajmer|Akola|Alappuzha|Aligarh|Alwar|Ambala|Ambikapur|Amravati|Amreli|Amritsar|Amroha|Anand|Anantapur|Anantnag|Arrah|Asansol|Aurangabad|Ayodhya|Azamgarh|" +
+  "Baddi|Bagalkot|Baghpat|Bahadurgarh|Bahraich|Balaghat|Balasore|Ballari|Ballia|Balrampur|Banda|Banswara|Barabanki|Baramati|Baramulla|Baran|Baraut|Bardhaman|Bareilly|Bargarh|Barmer|Barnala|Barpeta|Basti|Batala|Bathinda|Beawar|Beed|Begusarai|Belagavi|Bengaluru|Bettiah|Betul|Bhadohi|Bhadrak|Bhagalpur|Bhandara|Bharatpur|Bharuch|Bhatapara|Bhavnagar|Bhilai|Bhilwara|Bhimavaram|Bhind|Bhiwadi|Bhiwandi|Bhiwani|Bhopal|Bhubaneswar|Bhuj|Bhusawal|Bidar|Bihar Sharif|Bijnor|Bikaner|Bilaspur|Bokaro|Bongaigaon|Botad|Budaun|Bulandshahr|Buldhana|Bundi|Burhanpur|Buxar|" +
+  "Chaibasa|Chamba|Chandauli|Chandigarh|Chandrapur|Charkhi Dadri|Chennai|Chhatarpur|Chhindwara|Chikkamagaluru|Chitradurga|Chitrakoot|Chittoor|Chittorgarh|Churu|Coimbatore|Cooch Behar|Cuddalore|Cuttack|" +
+  "Dadra|Dahod|Daltonganj|Daman|Damoh|Darbhanga|Darjeeling|Datia|Dausa|Davanagere|Dehradun|Dehri|Delhi|Deoghar|Deoria|Dewas|Dhamtari|Dhanbad|Dhar|Dharamshala|Dharwad|Dhenkanal|Dholpur|Dhubri|Dhule|Dibrugarh|Dimapur|Dindigul|Diu|Dumka|Durg|Durgapur|" +
+  "Eluru|Erode|Etah|Etawah|" +
+  "Faridabad|Faridkot|Farrukhabad|Fatehabad|Fatehpur|Fazilka|Firozabad|Firozpur|" +
+  "Gadag|Gadchiroli|Gandhidham|Gandhinagar|Gangtok|Ganjam|Gaya|Ghaziabad|Ghazipur|Giridih|Goalpara|Godhra|Gokak|Gonda|Gondia|Gopalganj|Gorakhpur|Greater Noida|Gudivada|Guna|Guntur|Gurdaspur|Gurugram|Guwahati|Gwalior|" +
+  "Hajipur|Haldia|Haldwani|Hamirpur|Hanumangarh|Hapur|Hardoi|Haridwar|Hassan|Hathras|Haveri|Hazaribagh|Himmatnagar|Hingoli|Hisar|Hoshangabad|Hoshiarpur|Hosur|Howrah|Hubballi|Hyderabad|" +
+  "Ichalkaranji|Imphal|Indore|Itanagar|Itarsi|" +
+  "Jabalpur|Jagadhri|Jagdalpur|Jagtial|Jaipur|Jaisalmer|Jalandhar|Jalaun|Jalgaon|Jalna|Jalore|Jalpaiguri|Jamalpur|Jammu|Jamnagar|Jamshedpur|Jamui|Janjgir|Jaunpur|Jehanabad|Jetpur|Jhabua|Jhajjar|Jhalawar|Jhansi|Jharsuguda|Jhunjhunu|Jind|Jodhpur|Jorhat|Junagadh|" +
+  "Kadapa|Kaithal|Kakinada|Kalaburagi|Kalyan|Kanchipuram|Kangra|Kannauj|Kannur|Kanpur|Kapurthala|Karad|Karaikal|Karauli|Karimganj|Karimnagar|Karnal|Karur|Kasaragod|Kasganj|Kashipur|Kathua|Katihar|Katni|Kaushambi|Kavaratti|Kendrapara|Khammam|Khandwa|Khanna|Kharagpur|Khargone|Kheda|Khurja|Kishanganj|Kishangarh|Kochi|Kodaikanal|Kodarma|Kohima|Kolar|Kolhapur|Kolkata|Kollam|Koppal|Korba|Kota|Kothagudem|Kottayam|Kozhikode|Krishnagiri|Kullu|Kumbakonam|Kurnool|Kurukshetra|Kushinagar|" +
+  "Lakhimpur|Lakhisarai|Lalitpur|Latur|Leh|Loni|Lucknow|Ludhiana|" +
+  "Machilipatnam|Madanapalle|Madhepura|Madhubani|Madurai|Mahabubnagar|Maharajganj|Mahasamund|Mahesana|Mahoba|Mainpuri|Malappuram|Malda|Malegaon|Maler Kotla|Malkangiri|Manali|Mancherial|Mandi|Mandla|Mandsaur|Mandya|Mangaluru|Mansa|Mathura|Mau|Mayurbhanj|Medak|Medinipur|Meerut|Miryalaguda|Mirzapur|Modinagar|Moga|Mohali|Mokama|Moradabad|Morbi|Morena|Motihari|Mughalsarai|Muktsar|Mumbai|Munger|Muradnagar|Murshidabad|Mussoorie|Muzaffarnagar|Muzaffarpur|Mysuru|" +
+  "Nabadwip|Nadiad|Nagaon|Nagapattinam|Nagaur|Nagda|Nagercoil|Nagpur|Nainital|Nalanda|Nalbari|Nalgonda|Namakkal|Nanded|Nandurbar|Nandyal|Narasaraopet|Narnaul|Narsinghpur|Nashik|Navsari|Navi Mumbai|Nawada|Neemuch|Nellore|New Delhi|Neyveli|Nizamabad|Noida|" +
+  "Ongole|Ooty|Orai|Osmanabad|" +
+  "Palanpur|Palakkad|Palghar|Pali|Palwal|Panaji|Panchkula|Pandharpur|Panipat|Panna|Panvel|Parbhani|Patan|Pathankot|Patiala|Patna|Pauri|Phagwara|Pilibhit|Pilkhuwa|Pimpri-Chinchwad|Pithoragarh|Pollachi|Porbandar|Port Blair|Pratapgarh|Prayagraj|Proddatur|Puducherry|Pudukkottai|Pulwama|Pune|Puri|Purnia|Purulia|" +
+  "Rae Bareli|Raichur|Raiganj|Raigarh|Raipur|Raisen|Rajahmundry|Rajgarh|Rajkot|Rajnandgaon|Rajpura|Rajsamand|Ramagundam|Ramanathapuram|Ramgarh|Rampur|Ranchi|Raniganj|Ratlam|Ratnagiri|Rewa|Rewari|Rishikesh|Rohtak|Roorkee|Rourkela|Rudrapur|Rupnagar|" +
+  "Sagar|Saharanpur|Saharsa|Sahibganj|Salem|Samastipur|Sambalpur|Sambhal|Sangamner|Sangli|Sangrur|Sant Kabir Nagar|Sasaram|Satara|Satna|Sawai Madhopur|Secunderabad|Sehore|Seoni|Shahdol|Shahjahanpur|Shajapur|Shamli|Sheikhpura|Sheopur|Shillong|Shimla|Shivamogga|Shivpuri|Shravasti|Sibsagar|Siddharthnagar|Sidhi|Sikar|Silchar|Siliguri|Silvassa|Singrauli|Sirohi|Sirsa|Sitamarhi|Sitapur|Sivakasi|Siwan|Solan|Solapur|Sonbhadra|Sonipat|Srikakulam|Srinagar|Sultanpur|Supaul|Surat|Surendranagar|Suryapet|" +
+  "Tadepalligudem|Tadipatri|Tarn Taran|Tenali|Tezpur|Thane|Thanjavur|Theni|Thiruvananthapuram|Thoothukudi|Thrissur|Tikamgarh|Tinsukia|Tiruchirappalli|Tirunelveli|Tirupati|Tiruppur|Tiruvannamalai|Tonk|Tumakuru|Tura|" +
+  "Udaipur|Udhampur|Udupi|Ujjain|Ulhasnagar|Una|Unnao|Upleta|" +
+  "Vadodara|Vaishali|Valsad|Vapi|Varanasi|Vasai-Virar|Vellore|Veraval|Vidisha|Vijayapura|Vijayawada|Vikarabad|Villupuram|Virudhunagar|Visakhapatnam|Vizianagaram|" +
+  "Warangal|Wardha|Washim|Wayanad|" +
+  "Yadgir|Yamunanagar|Yavatmal|" +
+  "Zirakpur"
+).split("|").sort();
+
+function populatePunchCityDropdown(filterText = "") {
+  const sel = document.getElementById("punchCitySelect");
+  if (!sel) return;
+  const q = String(filterText || "").trim().toLowerCase();
+  const prev = sel.value;
+  const matched = q ? INDIA_CITIES.filter(c => c.toLowerCase().includes(q)) : INDIA_CITIES;
+  sel.innerHTML = `<option value="">-- Select City (${matched.length}) --</option>` +
+    matched.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join("") +
+    `<option value="__OTHER__">Other City (Enter Manually)</option>`;
+  if (prev && (matched.includes(prev) || prev === "__OTHER__")) {
+    sel.value = prev;
+  }
+  toggleOtherCityInput();
+}
+
+function filterPunchCities() {
+  const q = document.getElementById("punchCitySearch").value || "";
+  populatePunchCityDropdown(q);
+}
+
+function toggleOtherCityInput() {
+  const sel = document.getElementById("punchCitySelect");
+  const inp = document.getElementById("punchCityOther");
+  if (!sel || !inp) return;
+  const isOther = sel.value === "__OTHER__";
+  inp.classList.toggle("hidden", !isOther);
+  if (isOther) inp.focus();
+  else inp.value = "";
+}
+
+function openPunchInModal() {
+  document.getElementById("punchCitySearch").value = "";
+  document.getElementById("punchCityOther").value = "";
+  document.getElementById("punchTravelMode").value = "";
+  populatePunchCityDropdown("");
+  document.getElementById("punchInModal").classList.remove("hidden");
+}
+
+function closePunchInModal() {
+  document.getElementById("punchInModal").classList.add("hidden");
+}
+
+function confirmPunchInSubmit() {
+  let city = document.getElementById("punchCitySelect").value;
+  if (city === "__OTHER__") {
+    city = document.getElementById("punchCityOther").value.trim();
+  }
+  const travelMode = document.getElementById("punchTravelMode").value;
+  if (!city) return showToast("Please select City Name.", true);
+  if (!travelMode) return showToast("Please select Mode of Travel.", true);
+
+  closePunchInModal();
+  sendGPS("punch_in", { workCity: city, travelMode });
+}
+
+function openRePunchModal() {
+  document.getElementById("rePunchReason").value = "";
+  document.getElementById("rePunchModal").classList.remove("hidden");
+}
+
+function closeRePunchModal() {
+  document.getElementById("rePunchModal").classList.add("hidden");
+}
+
+async function submitRePunchRequest() {
+  const reason = document.getElementById("rePunchReason").value.trim();
+  if (!reason) return showToast("Please enter reason for Re-Punch In.", true);
+
+  const btn = document.getElementById("submitRePunchBtn");
+  btn.disabled = true;
+  btn.textContent = "Submitting...";
+  try {
+    const res = await apiCall({
+      action: "requestRePunch",
+      zone: activeZone,
+      staffName: currentUser.name,
+      username: currentUser.username,
+      reason
+    });
+    if (res.status === "success") {
+      closeRePunchModal();
+      showToast(res.message);
+      applyFieldDutyState("RE_PUNCH_PENDING");
+    } else {
+      showToast(res.message || "Request failed.", true);
+    }
+  } catch (e) {
+    showToast("Server error submitting Re-Punch request.", true);
+  }
+  btn.disabled = false;
+  btn.textContent = "Send Request to Admin";
+}
+
+async function loadRePunchRequests() {
+  const card = document.getElementById("rePunchApprovalCard");
+  if (!card) return;
+  const isStrictAdmin = (currentUser && currentUser.role === "Admin");
+  card.classList.toggle("hidden", !isStrictAdmin);
+  if (!isStrictAdmin) return;
+
+  try {
+    const res = await apiCall({ action: "getRePunchRequests", zone: activeZone });
+    const list = res.requests || [];
+    document.getElementById("rePunchReqBody").innerHTML = list.length
+      ? list.map(r => `
+          <tr>
+            <td>${escHtml(r.Requested_At)}</td>
+            <td><span class="badge badge-navy">${escHtml(r.Zone)}</span></td>
+            <td><strong>${escHtml(r.Staff_Name)}</strong></td>
+            <td>${escHtml(r.Reason)}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-teal btn-sm" onclick="handleRePunchAction('${escHtml(r.Req_ID)}', '${escHtml(r.Staff_Name)}', 'approve')">Approve</button>
+              <button class="btn-danger btn-sm" onclick="handleRePunchAction('${escHtml(r.Req_ID)}', '${escHtml(r.Staff_Name)}', 'reject')">Reject</button>
+            </td>
+          </tr>
+        `).join("")
+      : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No pending Re-Punch In requests.</td></tr>';
+  } catch (e) {
+    showToast("Failed to load Re-Punch In requests.", true);
+  }
+}
+
+async function handleRePunchAction(reqId, staffName, mode) {
+  const isApprove = (mode === "approve");
+  const ok = await showConfirm(
+    isApprove ? "Approve Re-Punch In" : "Reject Re-Punch In",
+    isApprove
+      ? `Allow "${staffName}" to Punch In again today?`
+      : `Reject Re-Punch In request for "${staffName}"?`,
+    isApprove ? "Approve" : "Reject",
+    !isApprove
+  );
+  if (!ok) return;
+
+  try {
+    const res = await apiCall({
+      action: "actionRePunch",
+      reqId,
+      mode,
+      actionBy: currentUser.name
+    });
+    if (res.status === "success") {
+      showToast(res.message);
+      loadRePunchRequests();
+    } else {
+      showToast(res.message || "Action failed.", true);
+    }
+  } catch (e) {
+    showToast("Server error processing Re-Punch request.", true);
+  }
+}
+
+function applyFieldDutyState(status, info = {}) {
+  if (!currentUser || currentUser.role !== "Field Staff") return;
+  fieldDutyStatus = status || "NOT_PUNCHED_IN";
+  isPunchedInToday = (fieldDutyStatus === "PUNCHED_IN");
+
+  const inBtn = document.getElementById("punchInBtn");
+  const outBtn = document.getElementById("punchOutBtn");
+  const reqBtn = document.getElementById("reqRePunchBtn");
+  const pendBadge = document.getElementById("rePunchPendingBadge");
+  const refBtn = document.getElementById("refreshDutyBtn");
+  const radSel = document.getElementById("radiusFilter");
+  const lockCard = document.getElementById("fieldDutyLockCard");
+  const lockTitle = document.getElementById("dutyLockTitle");
+  const lockMsg = document.getElementById("dutyLockMsg");
+  const mapCard = document.getElementById("mapMainCard");
+  const gpsBadge = document.getElementById("gpsBadge");
+  const gpsStatus = document.getElementById("gpsStatus");
+
+  // Button visibility strictly state-based
+  inBtn.classList.toggle("hidden", !(fieldDutyStatus === "NOT_PUNCHED_IN" || fieldDutyStatus === "RE_PUNCH_APPROVED"));
+  inBtn.disabled = false;
+  inBtn.classList.remove("btn-punched-in");
+  inBtn.classList.add("btn-teal");
+  inBtn.textContent = (fieldDutyStatus === "RE_PUNCH_APPROVED") ? "Re-Punch In" : "Punch In";
+
+  outBtn.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_IN");
+  reqBtn.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_OUT");
+  pendBadge.classList.toggle("hidden", fieldDutyStatus !== "RE_PUNCH_PENDING");
+  refBtn.classList.toggle("hidden", fieldDutyStatus !== "RE_PUNCH_PENDING");
+  radSel.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_IN");
+
+  // Lock/Unlock sidebar & bottom nav tabs
+  document.querySelectorAll(".side-item, .bottom-nav-item").forEach(el => {
+    const mod = el.getAttribute("data-mod");
+    if (mod && mod !== "modLiveMap") {
+      el.classList.toggle("nav-locked", !isPunchedInToday);
+    }
+  });
+
+  if (isPunchedInToday) {
+    lockCard.classList.add("hidden");
+    mapCard.classList.remove("hidden");
+    localStorage.setItem(getDutyStorageKey(), "1");
+    startNativeBgTracking();
+
+    if (!fieldDataLoaded) {
+      fieldDataLoaded = true;
+      loadDoctors().then(() => startFieldGPS());
+      loadUnregisteredDoctors();
+      loadClosedLedgers();
+      loadPendingDoctors("mine");
+    } else {
+      initMap();
+      setTimeout(() => {
+        if (mainMapObj) mainMapObj.invalidateSize();
+        plotFieldMap();
+      }, 200);
+      if (!gpsInterval) startFieldGPS();
+    }
+  } else {
+    localStorage.removeItem(getDutyStorageKey());
+    if (gpsInterval) { clearInterval(gpsInterval); gpsInterval = null; }
+    stopStationaryMonitor();
+    stopNativeBgTracking();
+    if (mainMapObj && mapMarkers.length) {
+      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
+      mapMarkers = [];
+    }
+
+    mapCard.classList.add("hidden");
+    lockCard.classList.remove("hidden");
+
+    // Force back to modLiveMap if currently on another tab
+    if (document.getElementById("modLiveMap").classList.contains("hidden")) {
+      openModule("modLiveMap");
+    }
+
+    if (fieldDutyStatus === "PUNCHED_OUT") {
+      gpsBadge.className = "badge badge-navy";
+      gpsBadge.textContent = "Punched Out";
+      gpsStatus.textContent = info.punchOut ? `Out: ${info.punchOut}` : "Duty completed for today";
+      lockTitle.textContent = "Duty Completed for Today";
+      lockMsg.innerHTML = "You have already punched out for today. Your next punch-in will be available after <strong>12:00 AM</strong>, or you may click <strong>Request Re-Punch In</strong> to seek Admin approval.";
+    } else if (fieldDutyStatus === "RE_PUNCH_PENDING") {
+      gpsBadge.className = "badge badge-warn";
+      gpsBadge.textContent = "Approval Pending";
+      gpsStatus.textContent = "Waiting for Admin approval";
+      lockTitle.textContent = "Re-Punch In Approval Pending";
+      lockMsg.innerHTML = "Your re-punch in request has been submitted to the Admin. Once approved, click <strong>Check Status</strong> to proceed.";
+    } else if (fieldDutyStatus === "RE_PUNCH_APPROVED") {
+      gpsBadge.className = "badge badge-teal";
+      gpsBadge.textContent = "Re-Punch Approved";
+      gpsStatus.textContent = "Approved by Admin — Ready to Punch In";
+      lockTitle.textContent = "Re-Punch In Approved";
+      lockMsg.innerHTML = "Your re-punch in request has been approved by the Admin. Please click <strong>Re-Punch In</strong> above to resume your duty.";
+    } else {
+      gpsBadge.className = "badge badge-warn";
+      gpsBadge.textContent = "Not Punched In";
+      gpsStatus.textContent = "Punch In required to start duty";
+      lockTitle.textContent = "Punch In Required";
+      lockMsg.innerHTML = "Please click the <strong>Punch In</strong> button above to access the Nearby Doctors Map and other CRM modules.";
+    }
+  }
 }
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && currentUser && currentUser.role === "Field Staff") {
-    sendGPS("ping");
+    if (fieldDutyStatus === "PUNCHED_IN") sendGPS("ping");
+    else loadMyTodayCalls();
   }
 });
-function handlePunchInClick() { if (!isPunchedInToday) sendGPS("punch_in"); }
-function handlePunchOutClick() { sendGPS("punch_out"); }
 
-    let myTodayCalls = 0, myTodayKm = 0;
+function handlePunchInClick() {
+  if (fieldDutyStatus === "NOT_PUNCHED_IN" || fieldDutyStatus === "RE_PUNCH_APPROVED") {
+    openPunchInModal();
+  }
+}
 
-    function updateMyCallsBadge(count, km) {
-      if (count !== undefined && count !== null) myTodayCalls = Number(count) || 0;
-      if (km !== undefined && km !== null) myTodayKm = Number(km) || 0;
-      const el = document.getElementById("fieldTodayCallsBadge");
-      if (el) el.textContent = `Calls: ${myTodayCalls} (${myTodayKm.toFixed(1)} km)`;
+async function handlePunchOutClick() {
+  if (fieldDutyStatus !== "PUNCHED_IN") return;
+  const ok = await showConfirm(
+    "Confirm Punch Out",
+    "Are you sure you want to punch out? Once punched out, a same-day re-punch in will require Admin approval.",
+    "Yes, Punch Out",
+    true
+  );
+  if (!ok) return;
+  sendGPS("punch_out");
+}
+
+let myTodayCalls = 0, myTodayKm = 0;
+
+function updateMyCallsBadge(count, km) {
+  if (count !== undefined && count !== null) myTodayCalls = Number(count) || 0;
+  if (km !== undefined && km !== null) myTodayKm = Number(km) || 0;
+  const el = document.getElementById("fieldTodayCallsBadge");
+  if (el) el.textContent = `Calls: ${myTodayCalls} (${myTodayKm.toFixed(1)} km)`;
+}
+
+async function loadMyTodayCalls(showFeedback = false) {
+  if (!currentUser) return;
+  try {
+    const res = await apiCall({ action: "getMyTodayCalls", staffName: currentUser.name });
+    if (res && res.status === "success") {
+      updateMyCallsBadge(res.count, res.km);
+      if (currentUser.role === "Field Staff" && res.dutyStatus) {
+        applyFieldDutyState(res.dutyStatus, res);
+        if (showFeedback) {
+          if (res.dutyStatus === "RE_PUNCH_APPROVED") showToast("Your re-punch in request has been approved. You may now click Re-Punch In.");
+          else if (res.dutyStatus === "RE_PUNCH_PENDING") showToast("Your re-punch in request is still pending Admin approval.");
+        }
+      }
     }
+  } catch (e) {
+    if (showFeedback) showToast("Status check failed.", true);
+  }
+}
 
-    async function loadMyTodayCalls() {
-      if (!currentUser) return;
-      try {
-        const res = await apiCall({ action: "getMyTodayCalls", staffName: currentUser.name });
-        if (res && res.status === "success") updateMyCallsBadge(res.count, res.km);
-      } catch (e) {}
-    }
+function startFieldGPS() {
+  if (fieldDutyStatus !== "PUNCHED_IN") return;
+  initMap();
+  setTimeout(() => {
+    if (mainMapObj) mainMapObj.invalidateSize();
+    plotFieldMap();
+  }, 150);
+  sendGPS("ping");
+  if (gpsInterval) clearInterval(gpsInterval);
+  gpsInterval = setInterval(() => {
+    if (fieldDutyStatus === "PUNCHED_IN") sendGPS("ping");
+  }, 120000);
+}
 
-    function startFieldGPS() {
-      initMap();
-      restoreDutyStateIfAny();
-      sendGPS("ping");
-      if (gpsInterval) clearInterval(gpsInterval);
-      gpsInterval = setInterval(() => sendGPS("ping"), 120000);
-    }
+function sendGPS(mode, extra = {}) {
+  const badge = document.getElementById("gpsBadge");
+  const status = document.getElementById("gpsStatus");
+  if (!navigator.geolocation) {
+    badge.textContent = "Unsupported";
+    status.textContent = "Geolocation is not supported by your browser.";
+    return;
+  }
+  badge.className = "badge badge-warn";
+  badge.textContent = "Locating...";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    myLat = pos.coords.latitude;
+    myLng = pos.coords.longitude;
+    try {
+      const res = await apiCall({
+        action: "updateLocation",
+        staffName: currentUser.name,
+        zone: activeZone,
+        lat: myLat,
+        lng: myLng,
+        mode,
+        workCity: extra.workCity || "",
+        travelMode: extra.travelMode || ""
+      });
 
-    function sendGPS(mode) {
-      const badge = document.getElementById("gpsBadge");
-      const status = document.getElementById("gpsStatus");
-      if (!navigator.geolocation) {
-        badge.textContent = "Unsupported";
-        status.textContent = "Geolocation is not supported by your browser.";
+      if (res.status !== "success") {
+        showToast(res.message || "Action blocked.", true);
+        loadMyTodayCalls();
         return;
       }
-      badge.className = "badge badge-warn";
-      badge.textContent = "Locating...";
-      navigator.geolocation.getCurrentPosition(async pos => {
-        myLat = pos.coords.latitude;
-        myLng = pos.coords.longitude;
-        try {
-          const res = await apiCall({
-            action: "updateLocation",
-            staffName: currentUser.name,
-            zone: activeZone,
-            lat: myLat, lng: myLng, mode
-          });
-          badge.className = "badge badge-teal";
-          badge.textContent = "GPS Active";
-          const label = mode === "punch_in" ? "Punched In" : mode === "punch_out" ? "Punched Out" : "Live";
-          status.textContent = `${label} at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
-          if (res.todayCalls !== undefined || res.todayKm !== undefined) {
-            updateMyCallsBadge(res.todayCalls, res.todayKm);
-          }
-	   if (mode === "punch_in") {
-  localStorage.setItem(getDutyStorageKey(), "1");
-  setPunchInVisualState(true);
-  startStationaryMonitor(myLat, myLng);
-  startNativeBgTracking();
-} else if (mode === "punch_out") {
-  localStorage.removeItem(getDutyStorageKey());
-  setPunchInVisualState(false);
-  stopStationaryMonitor();
-  stopNativeBgTracking();
-} else if (mode === "ping" && isPunchedInToday) {
-  updateMovementTracker(myLat, myLng);
-}
-          if (mode !== "ping") showToast(label + " recorded successfully.");
-          plotFieldMap();
-        } catch (e) {
-          showToast("Failed to sync GPS.", true);
-        }
-      }, () => {
-        badge.className = "badge badge-danger";
-        badge.textContent = "Permission Denied";
-        status.textContent = "Enable browser location permission to track attendance.";
-      }, { enableHighAccuracy: true });
+
+      if (res.todayCalls !== undefined || res.todayKm !== undefined) {
+        updateMyCallsBadge(res.todayCalls, res.todayKm);
+      }
+
+      if (mode === "punch_in") {
+        badge.className = "badge badge-teal";
+        badge.textContent = "GPS Active";
+        status.textContent = `Punched In at ${res.time || ""} | ${res.area || ""}`;
+        startStationaryMonitor(myLat, myLng);
+        showToast("Punched In successfully.");
+        applyFieldDutyState("PUNCHED_IN", res);
+      } else if (mode === "punch_out") {
+        showToast("Punched Out successfully.");
+        applyFieldDutyState("PUNCHED_OUT", { punchOut: `${res.area || ""} (${res.time || ""})` });
+      } else if (!res.ignored && fieldDutyStatus === "PUNCHED_IN") {
+        badge.className = "badge badge-teal";
+        badge.textContent = "GPS Active";
+        status.textContent = `Live at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
+        updateMovementTracker(myLat, myLng);
+        plotFieldMap();
+      } else if (res.dutyStatus && res.dutyStatus !== fieldDutyStatus) {
+        applyFieldDutyState(res.dutyStatus, res);
+      }
+    } catch (e) {
+      showToast("Failed to sync GPS.", true);
     }
+  }, () => {
+    badge.className = "badge badge-danger";
+    badge.textContent = "Permission Denied";
+    status.textContent = "Enable location permission to Punch In & track attendance.";
+  }, { enableHighAccuracy: true });
+}
 
     function getDistanceKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
@@ -3837,6 +4290,7 @@ const staffPinIcon = L.divIcon({
 
 	function plotFieldMap() {
       if (!mainMapObj) return;
+      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN") return;
       mapMarkers.forEach(m => mainMapObj.removeLayer(m));
       mapMarkers = [];
       const maxKm = Number(document.getElementById("radiusFilter").value);
@@ -4156,8 +4610,8 @@ const staffPinIcon = L.divIcon({
         } else {
           let headers, keys, filename;
           if (pendingExportType === "attendance") {
-            headers = ["Date","Staff Name","Zone","Punch In","Punch Out","Hrs"];
-            keys = ["Date","Staff_Name","Zone","Punch_In","Punch_Out","Total_Hrs"];
+            headers = ["Date","Staff Name","Zone","City","Travel Mode","Punch In","Punch Out","Hrs","KM"];
+            keys = ["Date","Staff_Name","Zone","Work_City","Travel_Mode","Punch_In","Punch_Out","Total_Hrs","Total_KM"];
             rows.forEach(r => {
               if (!r.Total_Hrs) r.Total_Hrs = calcWorkHours(r.Punch_In, r.Punch_Out);
             });
@@ -4205,7 +4659,7 @@ const staffPinIcon = L.divIcon({
       document.getElementById("appScreen").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
 
-      if (currentUser && currentUser.role === "Field Staff" && myLat && myLng) {
+      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus === "PUNCHED_IN" && myLat && myLng) {
         try {
           fetch(API_URL, {
             method: "POST",
@@ -4238,6 +4692,10 @@ const staffPinIcon = L.divIcon({
       const toggleBtn = document.querySelector(".pass-toggle");
       if (toggleBtn) toggleBtn.textContent = "Show";
 
+      fieldDutyStatus = "NOT_PUNCHED_IN";
+      fieldDataLoaded = false;
+      myTodayCalls = 0;
+      myTodayKm = 0;
       sessionToken = "";
       currentUser = null;
     }
