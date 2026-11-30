@@ -869,7 +869,7 @@
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Staff</th><th>Zone</th><th>No. of Calls</th></tr></thead>
+                  <thead><tr><th>Staff</th><th>Zone</th><th>No. of Calls</th><th>KM</th></tr></thead>
                   <tbody id="dashCallsBody"></tbody>
                 </table>
               </div>
@@ -1094,7 +1094,7 @@
                 <div class="gps-status-row" style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <span id="gpsBadge" class="badge badge-warn">GPS Standby</span>
                   <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Waiting for location...</span>
-                  <span id="fieldTodayCallsBadge" class="badge badge-navy" style="margin-left:auto;white-space:nowrap;">Calls Today: 0</span>
+                  <span id="fieldTodayCallsBadge" class="badge badge-navy" style="margin-left:auto;white-space:nowrap;">Calls: 0 (0.0 km)</span>
                 </div>
               </div>
               <div class="gps-controls-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1708,7 +1708,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbw5FKF01uRWHLWHg8TyPz6_me9PhygCGhApGakWlapByc_AWCWqm1C3bkLHbsWaCV4a/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbw0GK7jNrIxPJQ_p6nwMQC9B5T2hRGpADysn9mHkHGYPOe0q4Q8xeSXTg4Vpsv-CqsZ/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2945,9 +2945,10 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
                 <td><strong>${escHtml(c.Staff_Name)}</strong></td>
                 <td><span class="badge badge-navy">${escHtml(c.Zone || "-")}</span></td>
                 <td><span class="badge badge-teal">${escHtml(c.Calls)}</span></td>
+                <td><strong>${escHtml(Number(c.KM || 0).toFixed(1))} km</strong></td>
               </tr>
             `).join("")
-          : '<tr><td colspan="3" style="text-align:center;color:var(--muted);">No calls logged today.</td></tr>';
+          : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No calls logged today.</td></tr>';
       }
 
       document.getElementById("dashIntBody").innerHTML = adminCache.interactions.length
@@ -3343,7 +3344,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           notes: finalNote
         });
         if (isField) {
-          if (intRes && intRes.todayCalls !== undefined) updateMyCallsBadge(intRes.todayCalls);
+          if (intRes && intRes.todayCalls !== undefined) updateMyCallsBadge(intRes.todayCalls, intRes.todayKm);
           else loadMyTodayCalls();
         }
 
@@ -3729,16 +3730,20 @@ document.addEventListener("visibilitychange", () => {
 function handlePunchInClick() { if (!isPunchedInToday) sendGPS("punch_in"); }
 function handlePunchOutClick() { sendGPS("punch_out"); }
 
-    function updateMyCallsBadge(count) {
+    let myTodayCalls = 0, myTodayKm = 0;
+
+    function updateMyCallsBadge(count, km) {
+      if (count !== undefined && count !== null) myTodayCalls = Number(count) || 0;
+      if (km !== undefined && km !== null) myTodayKm = Number(km) || 0;
       const el = document.getElementById("fieldTodayCallsBadge");
-      if (el) el.textContent = `Calls Today: ${Number(count) || 0}`;
+      if (el) el.textContent = `Calls: ${myTodayCalls} (${myTodayKm.toFixed(1)} km)`;
     }
 
     async function loadMyTodayCalls() {
       if (!currentUser) return;
       try {
         const res = await apiCall({ action: "getMyTodayCalls", staffName: currentUser.name });
-        if (res && res.status === "success") updateMyCallsBadge(res.count);
+        if (res && res.status === "success") updateMyCallsBadge(res.count, res.km);
       } catch (e) {}
     }
 
@@ -3774,7 +3779,9 @@ function handlePunchOutClick() { sendGPS("punch_out"); }
           badge.textContent = "GPS Active";
           const label = mode === "punch_in" ? "Punched In" : mode === "punch_out" ? "Punched Out" : "Live";
           status.textContent = `${label} at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
-          if (res.todayCalls !== undefined) updateMyCallsBadge(res.todayCalls);
+          if (res.todayCalls !== undefined || res.todayKm !== undefined) {
+            updateMyCallsBadge(res.todayCalls, res.todayKm);
+          }
 	   if (mode === "punch_in") {
   localStorage.setItem(getDutyStorageKey(), "1");
   setPunchInVisualState(true);
@@ -4157,8 +4164,8 @@ const staffPinIcon = L.divIcon({
             const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
             filename = `Attendance_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
           } else if (pendingExportType === "staff_calls") {
-            headers = ["Date","Staff Name","Zone","Total Calls / Visits"];
-            keys = ["Date","Staff_Name","Zone","Calls_Count"];
+            headers = ["Date","Staff Name","Zone","Total Calls / Visits","Travelled (KM)"];
+            keys = ["Date","Staff_Name","Zone","Calls_Count","Total_KM"];
             const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
             filename = `Staff_Calls_Report_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
           } else if (pendingExportType === "interactions") {
