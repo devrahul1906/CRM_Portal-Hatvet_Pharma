@@ -281,7 +281,7 @@
     .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .kpi-value { font-size: 28px; font-weight: 800; color: var(--navy); margin: 6px 0 4px; }
     .kpi-sub { font-size: 12px; color: var(--muted); }
-    .dash-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .zone-bar-row { margin-bottom: 12px; }
     .zone-bar-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
     .zone-bar-track { height: 8px; background: #E2E8F0; border-radius: 10px; overflow: hidden; }
@@ -393,6 +393,43 @@
     }
     .toast.error { border-left-color: var(--danger); }
     .mobile-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; display: none; }
+
+    /* ================= ADMIN MAP CONTROLS & TOGGLE ================= */
+    .admin-map-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .map-staff-select {
+      width: auto;
+      min-width: 175px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+    .map-view-toggle {
+      display: inline-flex;
+      background: #F1F5F9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .map-view-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      margin: 0;
+    }
+    .map-view-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(20, 45, 78, 0.22);
+    }
 
 /* ================= MOBILE BOTTOM NAV (DESKTOP PAR HIDDEN) ================= */
     .mobile-bottom-nav { display: none; }
@@ -572,7 +609,10 @@
         flex-wrap: nowrap !important;
         overflow: hidden;
       }
+      #gpsBadge, #fieldTodayCallsBadge { flex-shrink: 0; }
       #gpsStatus {
+        flex: 1;
+        min-width: 0;
         font-size: 11.5px !important;
         white-space: nowrap;
         overflow: hidden;
@@ -809,7 +849,7 @@
                 <h3 class="card-title">Today's Attendance Summary</h3>
                 <button class="btn-outline btn-sm" onclick="openModule('modAttendance')">View All</button>
               </div>
-              <div class="table-wrap">
+             <div class="table-wrap">
                 <table>
                   <thead><tr><th>Staff</th><th>Zone</th><th>In</th><th>Location</th></tr></thead>
                   <tbody id="dashAttBody"></tbody>
@@ -821,13 +861,16 @@
           <div class="dash-grid">
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">Recent Customer Interactions</h3>
-                <button class="btn-outline btn-sm" onclick="openModule('modInteractions')">View All</button>
+                <h3 class="card-title">Today's Calls Summary</h3>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn-outline btn-sm" onclick="openModule('modInteractions')">View All</button>
+                  <button class="btn-teal btn-sm" onclick="openDateExport('staff_calls')">Export</button>
+                </div>
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Date</th><th>Ledger</th><th>Staff</th><th>Notes</th></tr></thead>
-                  <tbody id="dashIntBody"></tbody>
+                  <thead><tr><th>Staff</th><th>Zone</th><th>No. of Calls</th></tr></thead>
+                  <tbody id="dashCallsBody"></tbody>
                 </table>
               </div>
             </div>
@@ -842,6 +885,19 @@
                   <tbody id="dashTxnBody"></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Customer Interactions</h3>
+              <button class="btn-outline btn-sm" onclick="openModule('modInteractions')">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Ledger</th><th>Staff</th><th>Notes</th></tr></thead>
+                <tbody id="dashIntBody"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -1038,6 +1094,7 @@
                 <div class="gps-status-row" style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <span id="gpsBadge" class="badge badge-warn">GPS Standby</span>
                   <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Waiting for location...</span>
+                  <span id="fieldTodayCallsBadge" class="badge badge-navy" style="margin-left:auto;white-space:nowrap;">Calls Today: 0</span>
                 </div>
               </div>
               <div class="gps-controls-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1056,7 +1113,18 @@
 
           <div class="card map-main-card">
             <div class="card-header">
-              <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
+                <div id="adminMapControls" class="admin-map-controls hidden">
+                  <select id="adminMapStaffFilter" class="map-staff-select" onchange="plotAdminMap()">
+                    <option value="ALL">All Field Staff</option>
+                  </select>
+                  <div class="map-view-toggle">
+                    <button type="button" id="btnWithClients" class="map-view-btn active" onclick="setAdminMapClients(true)">With Clients</button>
+                    <button type="button" id="btnWithoutClients" class="map-view-btn" onclick="setAdminMapClients(false)">Without Clients</button>
+                  </div>
+                </div>
+              </div>
               <button class="btn-outline btn-sm" onclick="refreshMapModule()">Refresh Map</button>
             </div>
             <div id="mainMap" class="map-box"></div>
@@ -1075,7 +1143,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Staff Name</th><th>Zone</th><th>Punch In</th><th>Punch Out</th><th>Location</th></tr></thead>
+                <thead><tr><th>Staff Name</th><th>Zone</th><th>Punch In</th><th>Punch Out</th><th>Hrs</th></tr></thead>
                 <tbody id="adminAttBody"></tbody>
               </table>
             </div>
@@ -1142,6 +1210,11 @@
               <h3 class="card-title">Orders &amp; Payments Report</h3>
               <p style="font-size:13px;color:var(--muted);">Export date-range transaction records and Drive photo attachment links.</p>
               <button class="btn-teal btn-sm" onclick="openDateExport('transactions')">Select Date &amp; Export</button>
+            </div>
+            <div class="card">
+              <h3 class="card-title">Staff Calls Report</h3>
+              <p style="font-size:13px;color:var(--muted);">Export date-wise count of Call / Visit Reports submitted by Field Staff.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('staff_calls')">Select Date &amp; Export</button>
             </div>
           </div>
         </section>
@@ -1635,7 +1708,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbyfO3zWHOHbEoUbY9Uv1aynajhgCL5gW2Hhe6RKxgLMnnBpCUDEeX-JArnDvSrD0UwY/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbw5FKF01uRWHLWHg8TyPz6_me9PhygCGhApGakWlapByc_AWCWqm1C3bkLHbsWaCV4a/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -1668,7 +1741,7 @@
     let currentPage = 1;
     const PAGE_SIZE = 24;
 
-    let adminCache = { attendance: [], interactions: [], txns: [], stats: {}, users: [] };
+    let adminCache = { attendance: [], todayCallsSummary: [], interactions: [], txns: [], stats: {}, users: [] };
     let pendingCache = [];
     let selectedPendingReq = null;
     let selectedDoc = null;
@@ -1874,10 +1947,14 @@ async function doLogin() {
       const isAdmin = (currentUser.role === "Admin" || currentUser.role === "Manager");
       const isField = (currentUser.role === "Field Staff");
       const isBilling = (currentUser.role === "Billing");
+      const isOffice = (currentUser.role === "Office Staff");
 
       document.getElementById("exportReportBtn").classList.toggle("hidden", isField);
       document.getElementById("attReportCard").classList.toggle("hidden", !isAdmin);
       document.getElementById("fieldGpsCard").classList.toggle("hidden", !isField);
+      document.getElementById("mapCardTitle").textContent = isField ? "Nearby Doctors Map" : "Field Staff Live Map (Today)";
+      const mapCtrl = document.getElementById("adminMapControls");
+      if (mapCtrl) mapCtrl.classList.toggle("hidden", !(isAdmin || isOffice));
 
 	const navItems = [];
       const zSel = document.getElementById("adminZoneSelect");
@@ -1928,11 +2005,12 @@ async function doLogin() {
 	  { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus }
         );
-      } else {
-	zSel.classList.add("hidden");
+     } else {
+        zSel.classList.add("hidden");
         navItems.push(
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
-	  { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
+          { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
           { id: "modTodo", label: "To Do", icon: SVG.checkSquare },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus },
           { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard },
@@ -1989,8 +2067,9 @@ async function doLogin() {
       } else if (isBilling) {
         loadDoctors();
         loadPendingDoctors("approval");
-      } else if (isField) {
+     } else if (isField) {
         loadDoctors().then(() => startFieldGPS());
+        loadMyTodayCalls();
         loadUnregisteredDoctors();
         loadClosedLedgers();
         loadPendingDoctors("mine");
@@ -2626,7 +2705,7 @@ async function doLogin() {
         const res = await apiCall({ action: "getClosedLedgers", zone: activeZone });
         closedLedgersCache = res.ledgers || [];
 	if (currentUser && currentUser.role === "Field Staff") plotFieldMap();
-else if (currentUser && (currentUser.role === "Admin" || currentUser.role === "Manager")) plotAdminMap();
+      else if (currentUser && currentUser.role !== "Billing") plotAdminMap();
 
         tbody.innerHTML = closedLedgersCache.length
           ? closedLedgersCache.map(r => `
@@ -2802,6 +2881,7 @@ else if (currentUser && (currentUser.role === "Admin" || currentUser.role === "M
         const res = await apiCall({ action: "getAdminData", zone: activeZone });
         adminCache = {
           attendance: res.attendance || [],
+          todayCallsSummary: res.todayCallsSummary || [],
           interactions: res.interactions || [],
           txns: res.txns || [],
           stats: res.stats || {},
@@ -2856,6 +2936,20 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           `).join("")
         : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No staff active today.</td></tr>';
 
+      const dashCallsEl = document.getElementById("dashCallsBody");
+      if (dashCallsEl) {
+        const callsList = adminCache.todayCallsSummary || [];
+        dashCallsEl.innerHTML = callsList.length
+          ? callsList.map(c => `
+              <tr>
+                <td><strong>${escHtml(c.Staff_Name)}</strong></td>
+                <td><span class="badge badge-navy">${escHtml(c.Zone || "-")}</span></td>
+                <td><span class="badge badge-teal">${escHtml(c.Calls)}</span></td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="3" style="text-align:center;color:var(--muted);">No calls logged today.</td></tr>';
+      }
+
       document.getElementById("dashIntBody").innerHTML = adminCache.interactions.length
         ? adminCache.interactions.slice(0, 6).map(r => `
             <tr><td>${escHtml(r.Date_Time)}</td><td><strong>${escHtml(r["Ledger Name"])}</strong></td><td>${escHtml(r.Staff_Name)}</td><td>${escHtml(r.Notes)}</td></tr>
@@ -2877,10 +2971,73 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
         : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No transactions yet.</td></tr>';
     }
 
+    let adminMapShowClients = true;
+
+    function calcWorkHours(punchIn, punchOut) {
+      const toMins = (val) => {
+        const m = String(val || "").match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (!m) return null;
+        let h = parseInt(m[1], 10);
+        const mins = parseInt(m[2], 10);
+        const ap = m[3].toUpperCase();
+        if (ap === "PM" && h !== 12) h += 12;
+        if (ap === "AM" && h === 12) h = 0;
+        return h * 60 + mins;
+      };
+      const inM = toMins(punchIn);
+      const outM = toMins(punchOut);
+      if (inM === null || outM === null) return "-";
+      const diff = outM - inM;
+      if (diff < 0) return "-";
+      const hh = String(Math.floor(diff / 60)).padStart(2, "0");
+      const mm = String(diff % 60).padStart(2, "0");
+      return `${hh}:${mm} Hrs`;
+    }
+
+    function setAdminMapClients(show) {
+      adminMapShowClients = Boolean(show);
+      const btnW = document.getElementById("btnWithClients");
+      const btnWo = document.getElementById("btnWithoutClients");
+      if (btnW) btnW.classList.toggle("active", adminMapShowClients);
+      if (btnWo) btnWo.classList.toggle("active", !adminMapShowClients);
+      plotAdminMap();
+    }
+
+    function populateAdminMapStaffFilter() {
+      const sel = document.getElementById("adminMapStaffFilter");
+      if (!sel) return;
+      const prev = sel.value || "ALL";
+      const zNorm = String(activeZone || "").trim().toLowerCase();
+
+      const fromUsers = (adminCache.users || [])
+        .filter(u => {
+          if (String(u.Role || "").trim().toLowerCase() !== "field staff") return false;
+          if (activeZone === "ALL") return true;
+          const allowed = String(u.Allowed_Zones || "").toLowerCase().split(",").map(s => s.trim());
+          return allowed.includes("all") || allowed.includes(zNorm);
+        })
+        .map(u => String(u.Name || "").trim());
+
+      const fromAtt = (adminCache.attendance || []).map(a => String(a.Staff_Name || "").trim());
+      const names = [...new Set([...fromUsers, ...fromAtt].filter(Boolean))].sort();
+
+      sel.innerHTML = `<option value="ALL">All Field Staff</option>` +
+        names.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+      sel.value = names.includes(prev) ? prev : "ALL";
+    }
+
     function renderAdminTables() {
+      populateAdminMapStaffFilter();
+
       document.getElementById("adminAttBody").innerHTML = adminCache.attendance.length
         ? adminCache.attendance.map(a => `
-            <tr><td>${escHtml(a.Staff_Name)}</td><td>${escHtml(a.Zone)}</td><td>${escHtml(a.Punch_In)}</td><td>${escHtml(a.Punch_Out || "-")}</td><td>${escHtml(a.Logout_Location || a.Last_Ping || "-")}</td></tr>
+            <tr>
+              <td>${escHtml(a.Staff_Name)}</td>
+              <td>${escHtml(a.Zone)}</td>
+              <td>${escHtml(a.Punch_In || "-")}</td>
+              <td>${escHtml(a.Punch_Out || "-")}</td>
+              <td><strong>${escHtml(calcWorkHours(a.Punch_In, a.Punch_Out))}</strong></td>
+            </tr>
           `).join("")
         : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No attendance records for today.</td></tr>';
 
@@ -3177,7 +3334,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
         const finalNote = (!isNotMet && txnType === "No Order / No Payment")
           ? `${notes} [No Order / No Payment]` : notes;
 
-        await apiCall({
+        const intRes = await apiCall({
           action: "addInteraction",
           zone: selectedDoc.Zone,
           ledgerName: selectedDoc.LedgerName,
@@ -3185,6 +3342,10 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           staffType: currentUser.role,
           notes: finalNote
         });
+        if (isField) {
+          if (intRes && intRes.todayCalls !== undefined) updateMyCallsBadge(intRes.todayCalls);
+          else loadMyTodayCalls();
+        }
 
         if (!isNotMet && (txnType === "Order" || txnType === "Payment")) {
           if (isField) {
@@ -3568,6 +3729,19 @@ document.addEventListener("visibilitychange", () => {
 function handlePunchInClick() { if (!isPunchedInToday) sendGPS("punch_in"); }
 function handlePunchOutClick() { sendGPS("punch_out"); }
 
+    function updateMyCallsBadge(count) {
+      const el = document.getElementById("fieldTodayCallsBadge");
+      if (el) el.textContent = `Calls Today: ${Number(count) || 0}`;
+    }
+
+    async function loadMyTodayCalls() {
+      if (!currentUser) return;
+      try {
+        const res = await apiCall({ action: "getMyTodayCalls", staffName: currentUser.name });
+        if (res && res.status === "success") updateMyCallsBadge(res.count);
+      } catch (e) {}
+    }
+
     function startFieldGPS() {
       initMap();
       restoreDutyStateIfAny();
@@ -3600,6 +3774,7 @@ function handlePunchOutClick() { sendGPS("punch_out"); }
           badge.textContent = "GPS Active";
           const label = mode === "punch_in" ? "Punched In" : mode === "punch_out" ? "Punched Out" : "Live";
           status.textContent = `${label} at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
+          if (res.todayCalls !== undefined) updateMyCallsBadge(res.todayCalls);
 	   if (mode === "punch_in") {
   localStorage.setItem(getDutyStorageKey(), "1");
   setPunchInVisualState(true);
@@ -3743,85 +3918,101 @@ const staffPinIcon = L.divIcon({
       mapMarkers.forEach(m => mainMapObj.removeLayer(m));
       mapMarkers = [];
       const bounds = [];
+      const staffBounds = [];
 
-      // 1. Field Staff Live Locations
+      const staffSel = document.getElementById("adminMapStaffFilter");
+      const selectedStaff = staffSel ? staffSel.value : "ALL";
+      const selectedNorm = String(selectedStaff || "ALL").trim().toLowerCase();
+
+      // 1. Field Staff Live Locations (Filtered by Dropdown)
       adminCache.attendance.forEach(a => {
+        if (selectedStaff !== "ALL" && String(a.Staff_Name || "").trim().toLowerCase() !== selectedNorm) {
+          return;
+        }
         const lat = parseFloat(a.Live_Lat), lng = parseFloat(a.Live_Lng);
         if (!isNaN(lat) && !isNaN(lng)) {
           const m = L.marker([lat, lng], { icon: staffPinIcon }).addTo(mainMapObj)
             .bindPopup(`
               <span class="badge badge-teal" style="margin-bottom:4px;">Field Staff</span><br/>
               <strong>${escHtml(a.Staff_Name)}</strong> (${escHtml(a.Zone)})<br/>
-              Punch In: ${escHtml(a.Punch_In)}<br/>
-              Location: ${escHtml(a.Logout_Location || a.Last_Ping || "-")}
+              Punch In: ${escHtml(a.Punch_In || "-")}<br/>
+              Punch Out: ${escHtml(a.Punch_Out || "-")}<br/>
+              Live: ${escHtml(a.Logout_Location || a.Last_Ping || "-")}
             `);
           mapMarkers.push(m);
           bounds.push([lat, lng]);
+          staffBounds.push([lat, lng]);
         }
       });
 
-      // 2. Registered Doctors (Active Zone)
-      const zoneDocs = (activeZone === "ALL")
-        ? allDoctors
-        : allDoctors.filter(d => String(d.Zone || "").trim().toLowerCase() === String(activeZone).trim().toLowerCase());
+      // 2. Client Pins (Sirf jab "With Clients" selected ho)
+      if (adminMapShowClients) {
+        const zoneDocs = (activeZone === "ALL")
+          ? allDoctors
+          : allDoctors.filter(d => String(d.Zone || "").trim().toLowerCase() === String(activeZone).trim().toLowerCase());
 
-      zoneDocs.forEach(d => {
-        const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
-        if (isNaN(lat) || isNaN(lng)) return;
-        const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-        const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(`
-          <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client (${escHtml(d.Zone)})</span><br/>
-          <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}<br/>
-          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-            <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
-            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
-              ${SVG.navArrow} Get Direction
-            </a>
-          </div>
-        `);
-        mapMarkers.push(m);
-        bounds.push([lat, lng]);
-      });
+        zoneDocs.forEach(d => {
+          const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
+          if (isNaN(lat) || isNaN(lng)) return;
+          const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+          const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(`
+            <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client (${escHtml(d.Zone)})</span><br/>
+            <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}<br/>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
+              <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
+                ${SVG.navArrow} Get Direction
+              </a>
+            </div>
+          `);
+          mapMarkers.push(m);
+          bounds.push([lat, lng]);
+        });
 
-      // 3. Unregistered Doctors (Active Zone)
-      const zoneUnreg = (activeZone === "ALL")
-        ? unregisteredDoctors
-        : unregisteredDoctors.filter(u => !u.Zone || String(u.Zone).trim().toLowerCase() === String(activeZone).trim().toLowerCase());
+        const zoneUnreg = (activeZone === "ALL")
+          ? unregisteredDoctors
+          : unregisteredDoctors.filter(u => !u.Zone || String(u.Zone).trim().toLowerCase() === String(activeZone).trim().toLowerCase());
 
-      zoneUnreg.forEach(u => {
-        const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
-        if (isNaN(lat) || isNaN(lng)) return;
-        const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-        const m = L.marker([lat, lng], { icon: prospectivePinIcon }).addTo(mainMapObj).bindPopup(`
-          <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
-          <strong>${escHtml(u.Name || "-")}</strong><br/>
-          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-            <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
-            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
-              ${SVG.navArrow} Get Direction
-            </a>
-          </div>
-        `);
-        mapMarkers.push(m);
-        bounds.push([lat, lng]);
-      });
-	const zoneClosed = (activeZone === "ALL")
-  ? closedLedgersCache
-  : closedLedgersCache.filter(c => String(c.Zone || "").trim().toLowerCase() === String(activeZone).trim().toLowerCase());
+        zoneUnreg.forEach(u => {
+          const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
+          if (isNaN(lat) || isNaN(lng)) return;
+          const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+          const m = L.marker([lat, lng], { icon: prospectivePinIcon }).addTo(mainMapObj).bindPopup(`
+            <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
+            <strong>${escHtml(u.Name || "-")}</strong><br/>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
+              <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
+                ${SVG.navArrow} Get Direction
+              </a>
+            </div>
+          `);
+          mapMarkers.push(m);
+          bounds.push([lat, lng]);
+        });
 
-zoneClosed.forEach(c => {
-  const lat = parseFloat(c.Lat), lng = parseFloat(c.Lng);
-  if (isNaN(lat) || isNaN(lng)) return;
-  const m = L.marker([lat, lng], { icon: closedPinIcon }).addTo(mainMapObj).bindPopup(`
-    <span class="badge badge-danger" style="margin-bottom:4px;">Closed Ledger (${escHtml(c.Zone)})</span><br/>
-    <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}<br/>
-    <small style="color:var(--muted);">Closed By: ${escHtml(c.Closed_By || "-")} (${escHtml(c.Closed_At || "-")})</small>
-  `);
-  mapMarkers.push(m);
-  bounds.push([lat, lng]);
-});
+        const zoneClosed = (activeZone === "ALL")
+          ? closedLedgersCache
+          : closedLedgersCache.filter(c => String(c.Zone || "").trim().toLowerCase() === String(activeZone).trim().toLowerCase());
 
-      if (bounds.length && activeZone !== "ALL") {
+        zoneClosed.forEach(c => {
+          const lat = parseFloat(c.Lat), lng = parseFloat(c.Lng);
+          if (isNaN(lat) || isNaN(lng)) return;
+          const m = L.marker([lat, lng], { icon: closedPinIcon }).addTo(mainMapObj).bindPopup(`
+            <span class="badge badge-danger" style="margin-bottom:4px;">Closed Ledger (${escHtml(c.Zone)})</span><br/>
+            <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}<br/>
+            <small style="color:var(--muted);">Closed By: ${escHtml(c.Closed_By || "-")} (${escHtml(c.Closed_At || "-")})</small>
+          `);
+          mapMarkers.push(m);
+          bounds.push([lat, lng]);
+        });
+      }
+
+      if (selectedStaff !== "ALL" && staffBounds.length === 1) {
+        mainMapObj.setView(staffBounds[0], 14);
+      } else if (!adminMapShowClients && staffBounds.length) {
+        mainMapObj.fitBounds(staffBounds, { padding: [40, 40], maxZoom: 14 });
+      } else if (bounds.length && activeZone !== "ALL") {
         mainMapObj.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
       }
     }
@@ -3906,12 +4097,13 @@ zoneClosed.forEach(c => {
       const titles = {
         attendance: "Download Attendance Report",
         interactions: "Download Activity Report",
-        transactions: "Download Orders & Payments"
+        transactions: "Download Orders & Payments",
+        staff_calls: "Download Staff Calls Report"
       };
       document.getElementById("dateExportTitle").textContent = titles[type] || "Download Report";
 
       const staffWrap = document.getElementById("exportStaffWrap");
-      if (type === "attendance") {
+      if (type === "attendance" || type === "staff_calls") {
         staffWrap.classList.remove("hidden");
         const fieldStaffNames = [...new Set(
           (adminCache.users || [])
@@ -3936,7 +4128,7 @@ zoneClosed.forEach(c => {
       const toDate = document.getElementById("exportToDate").value;
       if (!fromDate || !toDate || fromDate > toDate) return showToast("Select a valid date range.", true);
 
-      const staffName = pendingExportType === "attendance"
+      const staffName = (pendingExportType === "attendance" || pendingExportType === "staff_calls")
         ? document.getElementById("exportStaffSelect").value
         : "ALL";
 
@@ -3957,10 +4149,18 @@ zoneClosed.forEach(c => {
         } else {
           let headers, keys, filename;
           if (pendingExportType === "attendance") {
-            headers = ["Date","Staff Name","Zone","Punch In","Punch Out","Location"];
-            keys = ["Date","Staff_Name","Zone","Punch_In","Punch_Out","Logout_Location"];
+            headers = ["Date","Staff Name","Zone","Punch In","Punch Out","Hrs"];
+            keys = ["Date","Staff_Name","Zone","Punch_In","Punch_Out","Total_Hrs"];
+            rows.forEach(r => {
+              if (!r.Total_Hrs) r.Total_Hrs = calcWorkHours(r.Punch_In, r.Punch_Out);
+            });
             const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
             filename = `Attendance_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
+          } else if (pendingExportType === "staff_calls") {
+            headers = ["Date","Staff Name","Zone","Total Calls / Visits"];
+            keys = ["Date","Staff_Name","Zone","Calls_Count"];
+            const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
+            filename = `Staff_Calls_Report_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
           } else if (pendingExportType === "interactions") {
             headers = ["Date & Time","Zone","Ledger Name","Staff Name","Department","Notes"];
             keys = ["Date_Time","Zone","Ledger Name","Staff_Name","Staff_Type","Notes"];
