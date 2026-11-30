@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Hatvet Pharma - CRM Portal</title>
   <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -24,8 +24,8 @@
       --radius: 8px;
       --shadow: 0 2px 10px rgba(20, 45, 78, 0.06);
     }
-    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', 'Segoe UI', Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); overscroll-behavior-y: none; }
     .hidden { display: none !important; }
     .svg-icon { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; vertical-align: middle; }
     .btn-icon-wrap { display: inline-flex; align-items: center; gap: 6px; }
@@ -394,21 +394,268 @@
     .toast.error { border-left-color: var(--danger); }
     .mobile-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; display: none; }
 
-    /* ================= RESPONSIVE ================= */
+/* ================= MOBILE BOTTOM NAV (DESKTOP PAR HIDDEN) ================= */
+    .mobile-bottom-nav { display: none; }
+
+    /* ================= RESPONSIVE & MODERN MOBILE APP UI ================= */
     @media (max-width: 960px) {
       .dash-grid, .filter-bar { grid-template-columns: 1fr; }
     }
     @media (max-width: 820px) {
-      .login-wrap { flex-direction: column; background: var(--bg); }
-      .login-left { background: linear-gradient(135deg, var(--navy), #1B3B66); padding: 64px 20px 32px; flex: none; }
-      .login-right { padding: 24px 16px 60px; flex: 1; }
-      .sidebar { transform: translateX(-100%); width: 260px !important; }
+      /* 1. SINGLE-SCREEN MODERN LOGIN (NO SCROLL) */
+      .login-wrap {
+        flex-direction: column;
+        height: 100dvh;
+        min-height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+        background: linear-gradient(155deg, #0B192C 0%, var(--navy) 55%, #0F766E 145%);
+      }
+      .login-left {
+        background: transparent;
+        padding: 16px 16px 32px;
+        flex: none;
+      }
+      .brand-top {
+        position: static;
+        margin-bottom: 10px;
+        font-size: 11px;
+        letter-spacing: 1.2px;
+        opacity: 0.92;
+      }
+      .logo-box {
+        padding: 4px 6px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        border-bottom-width: 3px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      }
+      .logo-box img { width: 132px; }
+      .login-left h1 { font-size: 17px; margin: 0 0 4px; line-height: 1.25; }
+      .tagline { font-size: 9.5px; letter-spacing: 2px; }
+
+      .login-right {
+        flex: 1;
+        background: #FFFFFF;
+        border-radius: 26px 26px 0 0;
+        margin-top: -18px;
+        padding: 20px 20px 14px;
+        justify-content: space-between;
+        align-items: stretch;
+        z-index: 2;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+        overflow-y: auto;
+      }
+      .login-card {
+        background: transparent;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+        max-width: 100%;
+        border-radius: 0;
+      }
+      .login-card h2 { font-size: 20px; margin-bottom: 2px; }
+      .login-sub { font-size: 12px; margin-bottom: 12px; }
+      .login-card label { margin: 9px 0 4px; font-size: 12px; }
+      .login-card input, .login-card select {
+        padding: 10px 12px;
+        font-size: 14px;
+        border-radius: 10px;
+      }
+      .login-card .btn-primary {
+        margin-top: 16px;
+        padding: 12px;
+        font-size: 14.5px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--navy) 0%, #1E40AF 100%);
+        box-shadow: 0 6px 16px rgba(20, 45, 78, 0.25);
+      }
+      .login-footer {
+        position: static;
+        margin-top: 10px;
+        font-size: 10.5px;
+        line-height: 1.35;
+      }
+
+      /* 2. SLEEK NAVY APP HEADER */
+      .sidebar { transform: translateX(-100%); width: 260px !important; z-index: 1200; }
       .sidebar.mobile-open { transform: translateX(0); }
+      .mobile-overlay { z-index: 1150; }
       .mobile-overlay.show { display: block; }
-      .main-wrap, .sidebar.collapsed + .main-wrap { margin-left: 0; }
+      .main-wrap, .sidebar.collapsed + .main-wrap { margin-left: 0; min-height: 100dvh; }
+
+      .topbar {
+        background: var(--navy);
+        border-bottom: none;
+        padding: 0 12px;
+        height: 54px;
+        gap: 8px;
+        box-shadow: 0 2px 10px rgba(14, 33, 58, 0.16);
+      }
+      .topbar-left { gap: 8px; min-width: 0; }
+      .topbar-left .btn-outline {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: #fff;
+        padding: 6px 8px;
+        border-radius: 10px;
+      }
+      .page-title {
+        color: #FFFFFF;
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .topbar-right { gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
+      .user-pill {
+        background: rgba(255, 255, 255, 0.14);
+        color: #FFFFFF;
+        font-size: 11px;
+        padding: 4px 10px;
+        max-width: 138px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .zone-switcher {
+        padding: 4px 6px;
+        font-size: 11.5px;
+        border-radius: 8px;
+        max-width: 92px;
+      }
+
+      /* 3. MODERN APP CONTENT, 2x2 KPI GRID & COMPACT CARDS */
+      .content { padding: 12px 12px 76px; }
+      .app-footer { display: none; }
+      .card {
+        border-radius: 14px;
+        padding: 13px;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 14px rgba(20, 45, 78, 0.06);
+      }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+      .kpi-card { padding: 12px; border-radius: 14px; }
+      .kpi-label { font-size: 10.5px; }
+      .kpi-value { font-size: 22px; margin: 4px 0 2px; }
+      .kpi-sub { font-size: 10.5px; }
+      .doc-grid { grid-template-columns: 1fr; gap: 10px; }
+      .doc-card { border-radius: 14px; padding: 13px; }
       .form-grid { grid-template-columns: 1fr; }
       .todo-actions { display: flex; }
       .todo-date-col { display: none; }
+
+      /* 4. SINGLE-SCREEN FULL-HEIGHT LIVE TRACKING MAP (ZERO SCROLL) */
+      .content.map-mode {
+        padding: 8px 8px 66px;
+        height: calc(100dvh - 54px);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .content.map-mode #modLiveMap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+        height: 100%;
+      }
+      .gps-strip-card {
+        padding: 10px 12px !important;
+        margin-bottom: 0 !important;
+        flex-shrink: 0;
+      }
+      .gps-strip-title { display: none; }
+      .gps-status-row {
+        margin-top: 0 !important;
+        flex-wrap: nowrap !important;
+        overflow: hidden;
+      }
+      #gpsStatus {
+        font-size: 11.5px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .gps-controls-row {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr 1.15fr;
+        gap: 6px !important;
+        width: 100%;
+        margin-top: 8px;
+      }
+      .gps-controls-row button, .gps-controls-row select {
+        width: 100% !important;
+        padding: 8px 6px !important;
+        font-size: 12px !important;
+        border-radius: 10px;
+        text-align: center;
+      }
+      .content.map-mode .map-main-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0;
+        padding: 8px;
+        min-height: 0;
+      }
+      .content.map-mode .map-main-card .card-header {
+        margin-bottom: 6px;
+        padding: 0 2px;
+      }
+      .content.map-mode .map-main-card .card-title { font-size: 13.5px; }
+      .content.map-mode .map-box {
+        flex: 1;
+        height: 100% !important;
+        min-height: 0;
+        border-radius: 10px;
+      }
+
+      /* 5. BOTTOM SHEET STYLE MODALS */
+      .modal-bg { padding: 10px; align-items: flex-end; }
+      .modal {
+        border-radius: 20px 20px 14px 14px;
+        padding: 18px 16px;
+        max-height: 88dvh;
+      }
+
+      /* 6. FIXED ANDROID BOTTOM NAVIGATION BAR */
+      .mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background: #FFFFFF;
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 16px rgba(20, 45, 78, 0.08);
+        z-index: 980;
+        justify-content: space-around;
+        align-items: center;
+        padding: 4px 4px env(safe-area-inset-bottom, 4px);
+      }
+      .bottom-nav-item {
+        flex: 1;
+        background: transparent;
+        color: var(--muted);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 4px 2px;
+        border-radius: 10px;
+        font-size: 10.5px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .bottom-nav-item .svg-icon { width: 19px; height: 19px; }
+      .bottom-nav-item.active {
+        color: var(--teal);
+        background: #F0FDFA;
+      }
     }
   </style>
 </head>
@@ -782,18 +1029,18 @@
           </div>
         </section>
 
-        <!-- MODULE 3: LIVE TRACKING -->
+	<!-- MODULE 3: LIVE TRACKING -->
         <section id="modLiveMap" class="hidden">
-          <div id="fieldGpsCard" class="card hidden">
+          <div id="fieldGpsCard" class="card gps-strip-card hidden">
             <div class="card-header" style="margin-bottom:0;">
-              <div>
-                <strong>Attendance &amp; Live GPS Tracking</strong>
-                <div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="min-width:0;width:100%;">
+                <strong class="gps-strip-title">Attendance &amp; Live GPS Tracking</strong>
+                <div class="gps-status-row" style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <span id="gpsBadge" class="badge badge-warn">GPS Standby</span>
                   <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Waiting for location...</span>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="gps-controls-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <button id="punchInBtn" class="btn-teal btn-sm" onclick="handlePunchInClick()">Punch In</button>
                 <button id="punchOutBtn" class="btn-danger btn-sm" onclick="handlePunchOutClick()">Punch Out</button>
                 <select id="radiusFilter" class="btn-sm" style="width:auto;" onchange="plotFieldMap()">
@@ -807,7 +1054,7 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card map-main-card">
             <div class="card-header">
               <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
               <button class="btn-outline btn-sm" onclick="refreshMapModule()">Refresh Map</button>
@@ -918,10 +1165,11 @@
           </div>
         </section>
 	</main>
-      	<footer class="app-footer">
+      <footer class="app-footer">
         &copy; 2026 Hatvet Pharma Pvt. Ltd. | Developed &amp; Maintained by Sharma R.
       </footer>
-    </div>  
+    </div>
+    <nav id="mobileBottomNav" class="mobile-bottom-nav"></nav>
   </div>
 
   <!-- ADD NEW DOCTOR MODAL (FIELD STAFF & BDM) -->
@@ -1672,13 +1920,39 @@ async function doLogin() {
         );
       }
 
-      document.getElementById("sideNav").innerHTML = navItems.map((item, idx) => `
+      	document.getElementById("sideNav").innerHTML = navItems.map((item, idx) => `
         <button class="side-item ${idx === 0 ? 'active' : ''}" data-mod="${item.id}" onclick="openModule('${item.id}')">
           <span class="side-icon">${item.icon}</span>
           <span class="nav-text">${item.label}</span>
           ${item.id === "modTodo" ? '<span id="todoCountBadge" class="nav-badge hidden">0</span>' : ''}
         </button>
       `).join("");
+
+      const shortLabels = {
+        modDashboard: "Home",
+        modLiveMap: "Map",
+        modDoctors: "Clients",
+        modUnregistered: "Leads",
+        modAddDoctor: "Add Dr.",
+        modPendingApproval: "Approvals",
+        modTodo: "To Do",
+        modAttendance: "Attendance",
+        modInteractions: "Calls",
+        modOrders: "Orders"
+      };
+      const bottomItems = navItems.slice(0, 4);
+      const moreBtnHtml = navItems.length > 4
+        ? `<button class="bottom-nav-item" onclick="toggleSidebar()">
+             <svg class="svg-icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+             <span>More</span>
+           </button>`
+        : "";
+      document.getElementById("mobileBottomNav").innerHTML = bottomItems.map((item, idx) => `
+        <button class="bottom-nav-item ${idx === 0 ? 'active' : ''}" data-mod="${item.id}" onclick="openModule('${item.id}')">
+          ${item.icon}
+          <span>${shortLabels[item.id] || item.label}</span>
+        </button>
+      `).join("") + moreBtnHtml;
 
       openModule(navItems[0].id);
 
@@ -1729,9 +2003,11 @@ async function doLogin() {
       document.getElementById(modId).classList.remove("hidden");
       document.getElementById("pageTitle").textContent = MODULE_TITLES[modId] || "CRM";
 
-      document.querySelectorAll(".side-item").forEach(b => {
+      	document.querySelectorAll(".side-item, .bottom-nav-item").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-mod") === modId);
       });
+      const mainContent = document.querySelector(".content");
+      if (mainContent) mainContent.classList.toggle("map-mode", modId === "modLiveMap");
 
       if (window.innerWidth <= 820) {
         document.getElementById("sidebar").classList.remove("mobile-open");
