@@ -1721,12 +1721,12 @@
     </div>
   </div>
 
-	<!-- PUNCH OUT & SUBMIT DCR MODAL (FIELD STAFF) -->
+<!-- PUNCH OUT / LOGOUT & SUBMIT DCR MODAL (FIELD & OFFICE STAFF) -->
   <div id="punchOutDcrModal" class="modal-bg hidden" style="z-index:2560;">
     <div class="modal" style="max-width:540px;">
       <div class="card-header" style="margin-bottom:8px;">
         <div>
-          <h3 class="card-title" style="color:var(--danger);">Punch Out &amp; Submit DCR</h3>
+          <h3 id="dcrPrevTitle" class="card-title" style="color:var(--danger);">Punch Out &amp; Submit DCR</h3>
           <div id="dcrPrevSubtitle" style="font-size:12px;color:var(--muted);margin-top:2px;">Daily Call Report Summary</div>
         </div>
         <button class="btn-outline btn-sm" onclick="closePunchOutDcrModal()">Close</button>
@@ -1743,7 +1743,7 @@
             <strong id="dcrPrevCalls">0</strong>
           </div>
           <div class="dcr-stat-box navy">
-            <small>Distance Travelled</small>
+            <small id="dcrPrevKmLabel">Distance Travelled</small>
             <strong id="dcrPrevKm">0.0 km</strong>
           </div>
           <div class="dcr-stat-box navy">
@@ -1751,20 +1751,20 @@
             <strong id="dcrPrevHrs">00:00 Hrs</strong>
           </div>
           <div class="dcr-stat-box">
-            <small>Work City &amp; Travel</small>
+            <small id="dcrPrevMetaLabel">Work City &amp; Travel</small>
             <strong id="dcrPrevMeta" style="font-size:13px;">-</strong>
           </div>
         </div>
 
         <div id="dcrPrevTiming" style="font-size:12px;color:var(--muted);background:#F8FAFC;padding:8px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;"></div>
 
-        <label style="margin-top:4px;">Visited Clients / Call Locations</label>
+        <label id="dcrPrevVisitsLabel" style="margin-top:4px;">Visited Clients / Call Locations</label>
         <div id="dcrPrevVisitsList" class="dcr-visits-box"></div>
 
         <label>Closing Remarks <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
         <textarea id="dcrClosingRemarks" rows="2" placeholder="Add any closing notes for today's Daily Call Report..."></textarea>
 
-        <div style="font-size:12px;color:#92400E;background:#FEF3C7;padding:9px 11px;border-radius:8px;margin-top:12px;line-height:1.45;">
+        <div id="dcrPrevNotice" style="font-size:12px;color:#92400E;background:#FEF3C7;padding:9px 11px;border-radius:8px;margin-top:12px;line-height:1.45;">
           Once you punch out and submit your DCR, a same-day re-punch in will require Admin approval.
         </div>
 
@@ -1781,8 +1781,8 @@
     <div class="modal" style="max-width:1080px;">
       <div class="card-header" style="margin-bottom:12px;">
         <div>
-          <h3 class="card-title">DCR Summary </h3>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Filter by date range and field staff to review or export Daily Call Reports.</div>
+          <h3 class="card-title">DCR Summary</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Filter by date range and staff to review or export Daily Call Reports.</div>
         </div>
         <button class="btn-outline btn-sm" onclick="closeDcrSummaryModal()">Close</button>
       </div>
@@ -1799,7 +1799,7 @@
         <div>
           <label style="margin-top:0;">Select Staff Name</label>
           <select id="dcrStaffSelect">
-            <option value="ALL">All Field Staff</option>
+            <option value="ALL">All Staff (Field &amp; Office)</option>
           </select>
         </div>
         <button id="loadDcrSummaryBtn" class="btn-teal btn-sm" style="height:40px;" onclick="loadDcrSummaryReport()">View Summary</button>
@@ -1814,20 +1814,21 @@
             <tr>
               <th>Date</th>
               <th>Staff Name</th>
+              <th>Department</th>
               <th>Zone</th>
               <th>City / Travel</th>
-              <th>Punch In</th>
-              <th>Punch Out</th>
+              <th>Punch / Login In</th>
+              <th>Punch / Logout Out</th>
               <th>Login Hrs</th>
               <th>Total KM</th>
               <th>Calls</th>
-              <th>Visited Clients / Locations</th>
+              <th>Called / Visited Clients</th>
               <th>Remarks</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody id="dcrSummaryBody">
-            <tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px;">Select date and staff, then click "View Summary".</td></tr>
+            <tr><td colspan="13" style="text-align:center;color:var(--muted);padding:24px;">Select date and staff, then click "View Summary".</td></tr>
           </tbody>
         </table>
       </div>
@@ -2061,7 +2062,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycby83tDWN6ExvYkIZuwzVPoqga3yUpKCHakku4UDUIjmIb_lQtSWeK89_xBawy3V3X_d/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyOs54GruBpvblgETudynXmNXLnsDlIEYRbaPsrYmE8QEeJ1iimvrMk33t_yPSbFh-b/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2443,6 +2444,12 @@ async function doLogin() {
         applyFieldDutyState("NOT_PUNCHED_IN");
         loadMyTodayCalls();
       } else {
+        apiCall({
+          action: "recordOfficeLogin",
+          staffName: currentUser.name,
+          username: currentUser.username,
+          zone: activeZone
+        }).catch(() => {});
         loadDoctors();
         loadUnregisteredDoctors();
         loadClosedLedgers();
@@ -4342,7 +4349,8 @@ async function loadRePunchRequests() {
     const res = await apiCall({ action: "getRePunchRequests", zone: activeZone });
     const list = res.requests || [];
     approvalCounts.rePunch = list.length;
-    updateApprovalBadges();    document.getElementById("rePunchReqBody").innerHTML = list.length
+    updateApprovalBadges();   
+    document.getElementById("rePunchReqBody").innerHTML = list.length
       ? list.map(r => `
           <tr>
             <td>${escHtml(r.Requested_At)}</td>
@@ -4514,38 +4522,59 @@ async function handlePunchOutClick() {
   openPunchOutDcrModal();
 }
 
-async function openPunchOutDcrModal() {
+let activeDcrModalMode = "field_punch_out";
+
+async function openPunchOutDcrModal(mode = "field_punch_out") {
+  activeDcrModalMode = mode;
+  const isOfficeMode = (mode === "office_logout");
   const modal = document.getElementById("punchOutDcrModal");
   const loadingEl = document.getElementById("dcrPrevLoading");
   const bodyEl = document.getElementById("dcrPrevBody");
   const submitBtn = document.getElementById("confirmPunchOutDcrBtn");
 
+  document.getElementById("dcrPrevTitle").textContent = isOfficeMode ? "Logout & Submit DCR" : "Punch Out & Submit DCR";
+  document.getElementById("dcrPrevKmLabel").textContent = isOfficeMode ? "Department" : "Distance Travelled";
+  document.getElementById("dcrPrevMetaLabel").textContent = isOfficeMode ? "Assigned Zone" : "Work City & Travel";
+  document.getElementById("dcrPrevVisitsLabel").textContent = isOfficeMode ? "Called Clients / Interactions Today" : "Visited Clients / Call Locations";
+  document.getElementById("dcrPrevNotice").textContent = isOfficeMode
+    ? "Submitting will record your Daily Call Report (DCR) for today and sign you out of the portal."
+    : "Once you punch out and submit your DCR, a same-day re-punch in will require Admin approval.";
+
   document.getElementById("dcrClosingRemarks").value = "";
   loadingEl.classList.remove("hidden");
   bodyEl.classList.add("hidden");
   submitBtn.disabled = true;
-  submitBtn.textContent = "Punch Out & Submit DCR";
+  submitBtn.textContent = isOfficeMode ? "Logout & Submit DCR" : "Punch Out & Submit DCR";
   modal.classList.remove("hidden");
 
   try {
     const res = await apiCall({
       action: "getMyDcrPreview",
       staffName: currentUser.name,
+      username: currentUser.username,
+      role: currentUser.role,
       zone: activeZone,
-      lat: myLat || "",
-      lng: myLng || ""
+      lat: isOfficeMode ? "" : (myLat || ""),
+      lng: isOfficeMode ? "" : (myLng || "")
     });
 
     if (res && res.status === "success" && res.summary) {
       const s = res.summary;
       document.getElementById("dcrPrevSubtitle").textContent = `Daily Call Report Summary • ${s.date || ""}`;
       document.getElementById("dcrPrevCalls").textContent = Number(s.totalCalls || 0);
-      document.getElementById("dcrPrevKm").textContent = `${Number(s.totalKm || 0).toFixed(1)} km`;
+      document.getElementById("dcrPrevKm").textContent = isOfficeMode ? "Office Staff" : `${Number(s.totalKm || 0).toFixed(1)} km`;
       document.getElementById("dcrPrevHrs").textContent = s.loginHrs || "-";
-      const metaText = [s.workCity, s.travelMode].filter(Boolean).join(" • ") || "-";
-      document.getElementById("dcrPrevMeta").textContent = metaText;
-      document.getElementById("dcrPrevTiming").innerHTML =
-        `<strong>Punch In:</strong> ${escHtml(s.punchIn || "-")} &nbsp;|&nbsp; <strong>Current Time:</strong> ${escHtml(s.currentTime || "-")}`;
+
+      if (isOfficeMode) {
+        document.getElementById("dcrPrevMeta").textContent = `${s.zone || activeZone || "-"} Zone`;
+        document.getElementById("dcrPrevTiming").innerHTML =
+          `<strong>Login Time:</strong> ${escHtml(s.punchIn || "-")} &nbsp;|&nbsp; <strong>Current Time:</strong> ${escHtml(s.currentTime || "-")}`;
+      } else {
+        const metaText = [s.workCity, s.travelMode].filter(Boolean).join(" • ") || "-";
+        document.getElementById("dcrPrevMeta").textContent = metaText;
+        document.getElementById("dcrPrevTiming").innerHTML =
+          `<strong>Punch In:</strong> ${escHtml(s.punchIn || "-")} &nbsp;|&nbsp; <strong>Current Time:</strong> ${escHtml(s.currentTime || "-")}`;
+      }
 
       const visits = Array.isArray(s.visits) ? s.visits : [];
       document.getElementById("dcrPrevVisitsList").innerHTML = visits.length
@@ -4580,13 +4609,43 @@ function closePunchOutDcrModal() {
   if (m) m.classList.add("hidden");
 }
 
-function confirmPunchOutWithDcr() {
+async function confirmPunchOutWithDcr() {
   const btn = document.getElementById("confirmPunchOutDcrBtn");
   const dcrRemarks = document.getElementById("dcrClosingRemarks").value.trim();
   btn.disabled = true;
   btn.textContent = "Submitting DCR...";
+
+  if (activeDcrModalMode === "office_logout") {
+    try {
+      const res = await apiCall({
+        action: "submitOfficeDcr",
+        staffName: currentUser.name,
+        username: currentUser.username,
+        zone: activeZone,
+        dcrRemarks
+      });
+      if (res && res.status === "success") {
+        closePunchOutDcrModal();
+        btn.disabled = false;
+        btn.textContent = "Logout & Submit DCR";
+        showToast("DCR submitted & logged out successfully.");
+        logout(true);
+      } else {
+        btn.disabled = false;
+        btn.textContent = "Logout & Submit DCR";
+        showToast((res && res.message) || "Failed to submit DCR.", true);
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = "Logout & Submit DCR";
+      showToast("Server error submitting DCR.", true);
+    }
+    return;
+  }
+
   sendGPS("punch_out", { dcrRemarks });
 }
+
 let myTodayCalls = 0, myTodayKm = 0;
 
 function updateMyCallsBadge(count, km) {
@@ -5031,7 +5090,7 @@ const staffPinIcon = L.divIcon({
       document.getElementById("dateExportModal").classList.remove("hidden");
     }
 
-	let dcrSummaryCache = [];
+let dcrSummaryCache = [];
 
     function openDcrSummaryModal() {
       const today = new Date().toISOString().slice(0, 10);
@@ -5039,21 +5098,34 @@ const staffPinIcon = L.divIcon({
       document.getElementById("dcrToDate").value = today;
 
       const zNorm = String(activeZone || "").trim().toLowerCase();
-      const fieldStaffNames = [...new Set(
-        (adminCache.users || [])
-          .filter(u => {
-            if (String(u.Role || "").trim().toLowerCase() !== "field staff") return false;
-            if (activeZone === "ALL") return true;
-            const allowed = String(u.Allowed_Zones || "").toLowerCase().split(",").map(s => s.trim());
-            return allowed.includes("all") || allowed.includes(zNorm);
-          })
-          .map(u => String(u.Name || "").trim())
-          .filter(Boolean)
-      )].sort();
+      const staffEntries = (adminCache.users || [])
+        .filter(u => {
+          const rNorm = String(u.Role || "").trim().toLowerCase();
+          if (rNorm !== "field staff" && rNorm !== "office staff") return false;
+          if (activeZone === "ALL") return true;
+          const allowed = String(u.Allowed_Zones || "").toLowerCase().split(",").map(s => s.trim());
+          return allowed.includes("all") || allowed.includes(zNorm);
+        })
+        .map(u => ({
+          name: String(u.Name || "").trim(),
+          role: String(u.Role || "").trim()
+        }))
+        .filter(x => x.name);
+
+      const seen = new Set();
+      const uniqueStaff = staffEntries.filter(x => {
+        const k = x.name.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
 
       const sel = document.getElementById("dcrStaffSelect");
-      sel.innerHTML = `<option value="ALL">All Field Staff</option>` +
-        fieldStaffNames.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+      sel.innerHTML =
+        `<option value="ALL">All Staff (Field &amp; Office)</option>` +
+        `<option value="ALL_FIELD">All Field Staff</option>` +
+        `<option value="ALL_OFFICE">All Office Staff</option>` +
+        uniqueStaff.map(u => `<option value="${escHtml(u.name)}">${escHtml(u.name)} (${escHtml(u.role)})</option>`).join("");
 
       document.getElementById("dcrSummaryModal").classList.remove("hidden");
       loadDcrSummaryReport();
@@ -5076,7 +5148,7 @@ const staffPinIcon = L.divIcon({
       const statsEl = document.getElementById("dcrSummaryStats");
       btn.disabled = true;
       btn.textContent = "Loading...";
-      tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:20px;">Loading DCR summary...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:20px;">Loading DCR summary...</td></tr>';
       statsEl.classList.add("hidden");
 
       try {
@@ -5091,7 +5163,7 @@ const staffPinIcon = L.divIcon({
         dcrSummaryCache = res.rows || [];
 
         if (!dcrSummaryCache.length) {
-          tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px;">No DCR records found for the selected date range and staff.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:24px;">No DCR records found for the selected date range and staff.</td></tr>';
         } else {
           const totalCalls = dcrSummaryCache.reduce((sum, r) => sum + (Number(r.Total_Calls) || 0), 0);
           const totalKm = dcrSummaryCache.reduce((sum, r) => sum + (parseFloat(r.Total_KM) || 0), 0);
@@ -5105,17 +5177,20 @@ const staffPinIcon = L.divIcon({
           tbody.innerHTML = dcrSummaryCache.map(r => {
             const st = String(r.DCR_Status || "");
             const stCls = st === "Submitted" ? "badge-teal" : st.includes("Active") ? "badge-warn" : "badge-navy";
+            const isOfficeRow = String(r.Staff_Type || "").trim().toLowerCase() === "office staff";
             const cityTravel = [r.Work_City, r.Travel_Mode].filter(Boolean).join(" / ") || "-";
+            const kmDisplay = isOfficeRow ? "-" : `${Number(r.Total_KM || 0).toFixed(1)} km`;
             return `
               <tr>
                 <td style="white-space:nowrap;">${escHtml(r.Date || "-")}</td>
                 <td><strong>${escHtml(r.Staff_Name || "-")}</strong></td>
+                <td><span class="badge ${isOfficeRow ? 'badge-navy' : 'badge-teal'}">${escHtml(r.Staff_Type || "Field Staff")}</span></td>
                 <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
                 <td>${escHtml(cityTravel)}</td>
                 <td>${escHtml(r.Punch_In || "-")}</td>
                 <td>${escHtml(r.Punch_Out || "-")}</td>
                 <td style="white-space:nowrap;"><strong>${escHtml(r.Login_Hrs || "-")}</strong></td>
-                <td style="white-space:nowrap;"><strong>${escHtml(Number(r.Total_KM || 0).toFixed(1))} km</strong></td>
+                <td style="white-space:nowrap;"><strong>${escHtml(kmDisplay)}</strong></td>
                 <td><span class="badge badge-teal">${escHtml(r.Total_Calls || 0)}</span></td>
                 <td style="min-width:220px;font-size:12px;">${escHtml(r.Visited_Clients || "No calls logged")}</td>
                 <td style="font-size:12px;">${escHtml(r.DCR_Remarks || "-")}</td>
@@ -5125,7 +5200,7 @@ const staffPinIcon = L.divIcon({
           }).join("");
         }
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--danger);padding:20px;">Failed to load DCR summary.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;color:var(--danger);padding:20px;">Failed to load DCR summary.</td></tr>';
       }
 
       btn.disabled = false;
@@ -5139,12 +5214,12 @@ const staffPinIcon = L.divIcon({
       const staffName = document.getElementById("dcrStaffSelect").value || "ALL";
 
       const headers = [
-        "Date", "Staff Name", "Zone", "Work City", "Travel Mode",
-        "Punch In", "Punch Out", "Login Hrs", "Total KM",
-        "Total Calls", "Visited Clients / Locations", "DCR Remarks", "Status"
+        "Date", "Staff Name", "Department", "Zone", "Work City", "Travel Mode",
+        "Punch / Login In", "Punch / Logout Out", "Login Hrs", "Total KM",
+        "Total Calls", "Called / Visited Clients", "DCR Remarks", "Status"
       ];
       const keys = [
-        "Date", "Staff_Name", "Zone", "Work_City", "Travel_Mode",
+        "Date", "Staff_Name", "Staff_Type", "Zone", "Work_City", "Travel_Mode",
         "Punch_In", "Punch_Out", "Login_Hrs", "Total_KM",
         "Total_Calls", "Visited_Clients", "DCR_Remarks", "DCR_Status"
       ];
@@ -5218,7 +5293,11 @@ const staffPinIcon = L.divIcon({
       btn.disabled = false;
     }
 
-	async function logout() {
+	async function logout(forceLogout = false) {
+      if (forceLogout !== true && currentUser && currentUser.role === "Office Staff") {
+        openPunchOutDcrModal("office_logout");
+        return;
+      }
       if (gpsInterval) clearInterval(gpsInterval);
       stopStationaryMonitor();
       stopNativeBgTracking();
