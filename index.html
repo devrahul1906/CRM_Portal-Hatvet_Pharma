@@ -898,6 +898,7 @@
             <option value="Central">Central</option>
             <option value="Western">Western</option>
           </select>
+          <button id="offlineSyncPill" type="button" class="badge badge-warn hidden" style="cursor:pointer;padding:6px 10px;border:none;" onclick="flushOfflineQueue(true)">Offline</button>
           <span id="navUserPill" class="user-pill"></span>
         </div>
       </header>
@@ -2062,7 +2063,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbyOs54GruBpvblgETudynXmNXLnsDlIEYRbaPsrYmE8QEeJ1iimvrMk33t_yPSbFh-b/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxX7oZ7Vhy5IWWavWNbtb2D3oAlwyOkwFm8BcgZwX8XYQUMkp6Tz0fZeK7IHpNt4lij/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -3230,19 +3231,34 @@ async function doLogin() {
       showToast("Closed ledgers report downloaded.");
     }
 
-    // ================= DOCTORS DIRECTORY =================
+// ================= DOCTORS DIRECTORY =================
     async function loadDoctors() {
       document.getElementById("docList").innerHTML =
         '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      const cacheKey = "HATVET_CACHE_DOCS_" + activeZone;
       try {
         const res = await apiCall({ action: "getDoctors", zone: activeZone });
         allDoctors = (res.doctors || []).map((d, idx) => ({ ...d, _idx: idx }));
+        try { localStorage.setItem(cacheKey, JSON.stringify(allDoctors)); } catch (err) {}
         populateDoctorFilters();
         currentPage = 1;
         renderDoctors();
         renderDashboardStats();
         if (currentUser.role === "Field Staff") plotFieldMap();
       } catch (e) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || "[]");
+          if (Array.isArray(cached) && cached.length) {
+            allDoctors = cached;
+            populateDoctorFilters();
+            currentPage = 1;
+            renderDoctors();
+            renderDashboardStats();
+            if (currentUser.role === "Field Staff") plotFieldMap();
+            showToast("Offline mode: Loaded saved clients list.");
+            return;
+          }
+        } catch (err) {}
         showToast("Failed to load doctors directory.", true);
       }
     }
@@ -3827,66 +3843,177 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
       btn.disabled = true;
       btn.textContent = "Saving...";
 
-      try {
-        const finalNote = (!isNotMet && txnType === "No Order / No Payment")
-          ? `${notes} [No Order / No Payment]` : notes;
+      const finalNote = (!isNotMet && txnType === "No Order / No Payment")
+        ? `${notes} [No Order / No Payment]` : notes;
+      const nowIst = formatNowIST();
+      const baseTs = Date.now();
 
-        const intRes = await apiCall({
-          action: "addInteraction",
+      // Pehle saare payloads (photos samet) ready kar lein taaki offline mein bhi safe save ho sakein
+      const pendingItems = [];
+      pendingItems.push({
+        id: "LOG-OFF-" + baseTs,
+        bucket: "activity",
+        payload: {
+          clientId: "LOG-OFF-" + baseTs,
+          kind: "interaction",
           zone: selectedDoc.Zone,
           ledgerName: selectedDoc.LedgerName,
           staffName: currentUser.name,
           staffType: currentUser.role,
-          notes: finalNote
-        });
-        if (isField) {
-          if (intRes && intRes.todayCalls !== undefined) updateMyCallsBadge(intRes.todayCalls, intRes.todayKm);
-          else loadMyTodayCalls();
+          notes: finalNote,
+          dateTimeStr: nowIst.dateTimeStr
         }
+      });
 
+      try {
         if (!isNotMet && (txnType === "Order" || txnType === "Payment")) {
           if (isField) {
             const f = document.getElementById("txnAttachment").files[0];
-            await apiCall({
-              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
-              type: txnType, remarks, fileData: await fileToBase64(f), fileName: f.name, mimeType: f.type
+            pendingItems.push({
+              id: "TXN-OFF-" + (baseTs + 1),
+              bucket: "activity",
+              payload: {
+                clientId: "TXN-OFF-" + (baseTs + 1),
+                kind: "order_payment",
+                zone: selectedDoc.Zone,
+                ledgerName: selectedDoc.LedgerName,
+                type: txnType,
+                remarks,
+                fileData: await fileToBase64(f),
+                fileName: f.name,
+                mimeType: f.type,
+                dateStr: nowIst.dateStr
+              }
             });
           } else {
-            await apiCall({
-              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
-              type: txnType, amount: document.getElementById("txnAmount").value.trim(), remarks
+            pendingItems.push({
+              id: "TXN-OFF-" + (baseTs + 1),
+              bucket: "activity",
+              payload: {
+                clientId: "TXN-OFF-" + (baseTs + 1),
+                kind: "order_payment",
+                zone: selectedDoc.Zone,
+                ledgerName: selectedDoc.LedgerName,
+                type: txnType,
+                amount: document.getElementById("txnAmount").value.trim(),
+                remarks,
+                dateStr: nowIst.dateStr
+              }
             });
           }
         } else if (!isNotMet && txnType === "Order & Payment Both") {
           if (isField) {
             const fOrd = document.getElementById("txnOrderAttachment").files[0];
             const fPay = document.getElementById("txnPayAttachment").files[0];
-            await apiCall({
-              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
-              type: "Order", remarks, fileData: await fileToBase64(fOrd), fileName: fOrd.name, mimeType: fOrd.type
+            pendingItems.push({
+              id: "TXN-OFF-" + (baseTs + 1),
+              bucket: "activity",
+              payload: {
+                clientId: "TXN-OFF-" + (baseTs + 1),
+                kind: "order_payment",
+                zone: selectedDoc.Zone,
+                ledgerName: selectedDoc.LedgerName,
+                type: "Order",
+                remarks,
+                fileData: await fileToBase64(fOrd),
+                fileName: fOrd.name,
+                mimeType: fOrd.type,
+                dateStr: nowIst.dateStr
+              }
             });
-            await apiCall({
-              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
-              type: "Payment", remarks, fileData: await fileToBase64(fPay), fileName: fPay.name, mimeType: fPay.type
+            pendingItems.push({
+              id: "TXN-OFF-" + (baseTs + 2),
+              bucket: "activity",
+              payload: {
+                clientId: "TXN-OFF-" + (baseTs + 2),
+                kind: "order_payment",
+                zone: selectedDoc.Zone,
+                ledgerName: selectedDoc.LedgerName,
+                type: "Payment",
+                remarks,
+                fileData: await fileToBase64(fPay),
+                fileName: fPay.name,
+                mimeType: fPay.type,
+                dateStr: nowIst.dateStr
+              }
             });
           } else {
-            await apiCall({
-              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
-              type: "Order", amount: document.getElementById("txnOrderAmount").value.trim(), remarks
+            pendingItems.push({
+              id: "TXN-OFF-" + (baseTs + 1),
+              bucket: "activity",
+              payload: {
+                clientId: "TXN-OFF-" + (baseTs + 1),
+                kind: "order_payment",
+                zone: selectedDoc.Zone,
+                ledgerName: selectedDoc.LedgerName,
+                type: "Order",
+                amount: document.getElementById("txnOrderAmount").value.trim(),
+                remarks,
+                dateStr: nowIst.dateStr
+              }
             });
-            await apiCall({
-              action: "addOrderPayment", zone: selectedDoc.Zone, ledgerName: selectedDoc.LedgerName,
-              type: "Payment", amount: document.getElementById("txnPayAmount").value.trim(), remarks
+            pendingItems.push({
+              id: "TXN-OFF-" + (baseTs + 2),
+              bucket: "activity",
+              payload: {
+                clientId: "TXN-OFF-" + (baseTs + 2),
+                kind: "order_payment",
+                zone: selectedDoc.Zone,
+                ledgerName: selectedDoc.LedgerName,
+                type: "Payment",
+                amount: document.getElementById("txnPayAmount").value.trim(),
+                remarks,
+                dateStr: nowIst.dateStr
+              }
             });
           }
         }
+      } catch (fileErr) {
+        showToast("Failed to read attached photo.", true);
+        btn.disabled = false;
+        btn.textContent = origText;
+        return;
+      }
 
+      const saveLocallyAndNotify = async () => {
+        for (let i = 0; i < pendingItems.length; i++) {
+          await enqueueOfflineItem(pendingItems[i]);
+        }
+        if (isField) updateMyCallsBadge(myTodayCalls + 1, myTodayKm);
         closeActivityReportModal();
-        showToast("Report saved successfully.");
-        await openProfile(selectedDoc);
-        openProfileTab("pTabActivity", document.querySelectorAll(".modal-tab")[1]);
+        showToast("Saved offline! Report will auto-sync when internet returns.");
+      };
+
+      if (!navigator.onLine) {
+        await saveLocallyAndNotify();
+        btn.disabled = false;
+        btn.textContent = origText;
+        return;
+      }
+
+      try {
+        const res = await apiCall({
+          action: "syncOfflineBatch",
+          staffName: currentUser.name,
+          staffType: currentUser.role,
+          zone: selectedDoc.Zone,
+          gpsPoints: [],
+          activities: pendingItems.map(x => x.payload)
+        });
+
+        if (res && res.status === "success") {
+          if (isField && res.todayCalls !== undefined) {
+            updateMyCallsBadge(res.todayCalls, res.todayKm);
+          }
+          closeActivityReportModal();
+          showToast("Report saved successfully.");
+          await openProfile(selectedDoc);
+          openProfileTab("pTabActivity", document.querySelectorAll(".modal-tab")[1]);
+        } else {
+          showToast((res && res.message) || "Failed to save report.", true);
+        }
       } catch (e) {
-        showToast("Failed to save report. Please try again.", true);
+        await saveLocallyAndNotify();
       }
 
       btn.disabled = false;
@@ -4670,7 +4797,11 @@ async function loadMyTodayCalls(showFeedback = false) {
       }
     }
   } catch (e) {
-    if (showFeedback) showToast("Status check failed.", true);
+    if (currentUser.role === "Field Staff" && localStorage.getItem(getDutyStorageKey()) === "1") {
+      applyFieldDutyState("PUNCHED_IN");
+    } else if (showFeedback) {
+      showToast("Status check failed (Offline).", true);
+    }
   }
 }
 
@@ -4699,10 +4830,45 @@ function sendGPS(mode, extra = {}) {
   badge.className = "badge badge-warn";
   badge.textContent = "Locating...";
   navigator.geolocation.getCurrentPosition(async pos => {
+    const prevLat = myLat;
+    const prevLng = myLng;
     myLat = pos.coords.latitude;
     myLng = pos.coords.longitude;
+
+    const saveOfflinePing = async () => {
+      const t = formatNowIST();
+      await enqueueOfflineItem({
+        id: "GPS-" + Date.now(),
+        bucket: "gps",
+        payload: {
+          lat: myLat,
+          lng: myLng,
+          ts: Date.now(),
+          dateStr: t.dateStr,
+          timeStr: t.timeStr,
+          zone: activeZone
+        }
+      });
+      if (prevLat !== null && prevLng !== null) {
+        const leg = getDistanceKm(prevLat, prevLng, myLat, myLng);
+        if (leg >= 0.05 && leg <= 150) {
+          updateMyCallsBadge(myTodayCalls, +(myTodayKm + leg).toFixed(2));
+        }
+      }
+      badge.className = "badge badge-warn";
+      badge.textContent = "GPS Offline";
+      status.textContent = `Saved offline at ${t.timeStr} (will auto-sync)`;
+      updateMovementTracker(myLat, myLng);
+      plotFieldMap();
+    };
+
+    if (mode === "ping" && !navigator.onLine && fieldDutyStatus === "PUNCHED_IN") {
+      await saveOfflinePing();
+      return;
+    }
+
     try {
-const res = await apiCall({
+      const res = await apiCall({
         action: "updateLocation",
         staffName: currentUser.name,
         zone: activeZone,
@@ -4751,11 +4917,17 @@ const res = await apiCall({
         applyFieldDutyState(res.dutyStatus, res);
       }
     } catch (e) {
-      if (mode === "punch_out") {
-        const btn = document.getElementById("confirmPunchOutDcrBtn");
-        if (btn) { btn.disabled = false; btn.textContent = "Punch Out & Submit DCR"; }
+      if (mode === "ping" && fieldDutyStatus === "PUNCHED_IN") {
+        await saveOfflinePing();
+      } else {
+        if (mode === "punch_out") {
+          const btn = document.getElementById("confirmPunchOutDcrBtn");
+          if (btn) { btn.disabled = false; btn.textContent = "Punch Out & Submit DCR"; }
+          showToast("Internet required to Punch Out & Submit DCR. Your offline data is safely stored.", true);
+        } else {
+          showToast("Failed to sync GPS.", true);
+        }
       }
-      showToast("Failed to sync GPS.", true);
     }
   }, () => {
     if (mode === "punch_out") {
@@ -5354,12 +5526,23 @@ let dcrSummaryCache = [];
     }
 
 	async function loadUnregisteredDoctors() {
+      const cacheKey = "HATVET_CACHE_UNREG_" + activeZone;
       try {
         const res = await apiCall({ action: "getUnregisteredDoctors", zone: activeZone });
         unregisteredDoctors = (res.doctors || []).map((u, idx) => ({ ...u, _uIdx: idx }));
+        try { localStorage.setItem(cacheKey, JSON.stringify(unregisteredDoctors)); } catch (e) {}
         renderUnregisteredDoctors();
         if (currentUser && currentUser.role === "Field Staff") plotFieldMap();
       } catch (err) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || "[]");
+          if (Array.isArray(cached) && cached.length) {
+            unregisteredDoctors = cached;
+            renderUnregisteredDoctors();
+            if (currentUser && currentUser.role === "Field Staff") plotFieldMap();
+            return;
+          }
+        } catch (e) {}
         console.warn("Failed to load unregistered doctors:", err);
         showToast("Failed to load unregistered doctors.", true);
       }
@@ -5466,7 +5649,147 @@ let dcrSummaryCache = [];
       }
     }
 
+// ================= OFFLINE CACHE & INDEXEDDB SYNC ENGINE =================
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const OFFLINE_DB_NAME = "HatvetOfflineDB";
+    const OFFLINE_STORE = "sync_queue";
+
+    function openOfflineDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(OFFLINE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(OFFLINE_STORE)) {
+            req.result.createObjectStore(OFFLINE_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function enqueueOfflineItem(item) {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(OFFLINE_STORE, "readwrite");
+        tx.objectStore(OFFLINE_STORE).put(item);
+        tx.oncomplete = () => { updateOfflinePill(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAllOfflineItems() {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(OFFLINE_STORE, "readonly");
+        const req = tx.objectStore(OFFLINE_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function removeOfflineItems(ids) {
+      const db = await openOfflineDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(OFFLINE_STORE, "readwrite");
+        const store = tx.objectStore(OFFLINE_STORE);
+        ids.forEach(id => store.delete(id));
+        tx.oncomplete = () => { updateOfflinePill(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function formatNowIST() {
+      const now = new Date();
+      const ist = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+      const dd = String(ist.getDate()).padStart(2, "0");
+      const mm = String(ist.getMonth() + 1).padStart(2, "0");
+      const yyyy = ist.getFullYear();
+      let hh = ist.getHours();
+      const mins = String(ist.getMinutes()).padStart(2, "0");
+      const ap = hh >= 12 ? "PM" : "AM";
+      hh = hh % 12 || 12;
+      const dateStr = `${dd}-${mm}-${yyyy}`;
+      const timeStr = `${String(hh).padStart(2, "0")}:${mins} ${ap}`;
+      return { dateStr, timeStr, dateTimeStr: `${dateStr} ${timeStr}` };
+    }
+
+    async function updateOfflinePill() {
+      const pill = document.getElementById("offlineSyncPill");
+      if (!pill) return;
+      let count = 0;
+      try { count = (await getAllOfflineItems()).length; } catch (e) {}
+      if (!navigator.onLine) {
+        pill.className = "badge badge-danger";
+        pill.textContent = count ? `Offline (${count} Pending)` : "Offline Mode";
+        pill.classList.remove("hidden");
+      } else if (count > 0) {
+        pill.className = "badge badge-warn";
+        pill.textContent = `Sync Pending (${count})`;
+        pill.classList.remove("hidden");
+      } else {
+        pill.classList.add("hidden");
+      }
+    }
+
+    let isFlushingOffline = false;
+    async function flushOfflineQueue(showFeedback = false) {
+      if (isFlushingOffline || !navigator.onLine || !currentUser) {
+        updateOfflinePill();
+        return;
+      }
+      let items = [];
+      try { items = await getAllOfflineItems(); } catch (e) { return; }
+      if (!items.length) { updateOfflinePill(); return; }
+
+      isFlushingOffline = true;
+      updateOfflinePill();
+      try {
+        const gpsPoints = items.filter(x => x.bucket === "gps").map(x => x.payload);
+        const activities = items.filter(x => x.bucket === "activity").map(x => x.payload);
+
+        const res = await apiCall({
+          action: "syncOfflineBatch",
+          staffName: currentUser.name,
+          staffType: currentUser.role,
+          zone: activeZone,
+          gpsPoints,
+          activities
+        });
+
+        if (res && res.status === "success") {
+          await removeOfflineItems(items.map(x => x.id));
+          if (currentUser.role === "Field Staff" && res.todayCalls !== undefined) {
+            updateMyCallsBadge(res.todayCalls, res.todayKm);
+          }
+          if (showFeedback || activities.length > 0) {
+            showToast(`Offline data synced (${activities.length} reports, ${gpsPoints.length} GPS points).`);
+          }
+        }
+      } catch (e) {
+        if (showFeedback) showToast("Sync pending — waiting for stable internet.", true);
+      }
+      isFlushingOffline = false;
+      updateOfflinePill();
+    }
+
+    window.addEventListener("online", () => {
+      updateOfflinePill();
+      flushOfflineQueue(true);
+    });
+    window.addEventListener("offline", () => {
+      updateOfflinePill();
+      showToast("No internet — Offline tracking & reporting active.");
+    });
+    setInterval(() => {
+      if (navigator.onLine && currentUser) flushOfflineQueue(false);
+    }, 60000);
+
     restoreSavedSession();
+    updateOfflinePill();
+    setTimeout(() => flushOfflineQueue(false), 3000);
 
   </script>
 </body>
