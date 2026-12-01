@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hatvet Pharma - CRM Portal</title>
-  <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" />
+  <link rel="icon" type="image/jpeg" href="LOGO%202.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -281,6 +281,25 @@
     .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
     .kpi-value { font-size: 28px; font-weight: 800; color: var(--navy); margin: 6px 0 4px; }
     .kpi-sub { font-size: 12px; color: var(--muted); }
+    .kpi-card.danger { border-top-color: var(--danger); }
+    .kpi-card.warn { border-top-color: #D97706; }
+    .kpi-card.clickable {
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .kpi-card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(20, 45, 78, 0.12);
+    }
+    .kpi-card.active-kpi {
+      border-color: var(--teal);
+      background: #F0FDFA;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.16);
+    }
+    .nav-badge.zero {
+      background: rgba(255, 255, 255, 0.18);
+      color: #E2E8F0;
+    }
     .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .zone-bar-row { margin-bottom: 12px; }
     .zone-bar-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
@@ -342,8 +361,33 @@
     .badge-teal { background: var(--teal-light); color: #0F766E; }
     .badge-warn { background: #FEF3C7; color: #92400E; }
     .badge-danger { background: #FEE2E2; color: #B91C1C; }
-    .doc-actions { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #F1F5F9; flex-wrap: wrap; }
+    .doc-actions { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #F1F5F9; flex-wrap: wrap; align-items: center; }
     .doc-actions a { text-decoration: none; }
+    .gps-icon-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .gps-icon-badge.mapped { background: var(--teal-light); color: #0F766E; }
+    .gps-icon-badge.unmapped { background: #FEF3C7; color: #92400E; }
+    .gps-icon-badge .svg-icon { width: 16px; height: 16px; }
+    .doc-icon-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+    }
+    .doc-icon-btn.call-btn { color: var(--navy); border-color: #CBD5E1; }
+    .doc-icon-btn.call-btn:hover { background: #EEF2FF; border-color: var(--navy); }
+    .doc-icon-btn.wa-btn { color: #16A34A; border-color: #BBF7D0; background: #F0FDF4; }
+    .doc-icon-btn.wa-btn:hover { background: #DCFCE7; border-color: #16A34A; color: #15803D; }
     .pagination { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--muted); }
 
     /* ================= MAPS & TABLES ================= */
@@ -377,6 +421,45 @@
     .timeline-item { border-left: 3px solid var(--teal); padding: 10px 14px; margin-bottom: 10px; background: #F8FAFC; border-radius: 0 8px 8px 0; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .section-divider { border-top: 1px dashed #CBD5E1; margin: 14px 0; padding-top: 12px; }
+    .dcr-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .dcr-stat-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .dcr-stat-box.navy { border-left-color: var(--navy); }
+    .dcr-stat-box small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .dcr-stat-box strong { display: block; font-size: 17px; color: var(--navy); margin-top: 3px; }
+    .dcr-visits-box {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #FFFFFF;
+    }
+    .dcr-visit-row {
+      padding: 9px 12px;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 12.5px;
+    }
+    .dcr-visit-row:last-child { border-bottom: none; }
+    .dcr-filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.3fr auto auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+      .dcr-filter-row { grid-template-columns: 1fr; }
+    }
 
     /* ================= SKELETON & TOAST ================= */
     .skeleton {
@@ -736,7 +819,7 @@
         <span class="brand-dot"></span> HATVET PHARMA PVT. LTD.
       </div>
       <div class="logo-box">
-        <img src="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" alt="HATVET" onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';" />
+        <img src="LOGO%202.jpg" alt="HATVET" onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';" />
         <div id="logoFallback" style="display:none;color:var(--navy);font-size:26px;font-weight:800;">
           HATVET<small style="display:block;font-size:11px;color:var(--muted);font-weight:500;">by Dr. Rajnish Tyagi</small>
         </div>
@@ -781,7 +864,7 @@
     <aside id="sidebar" class="sidebar">
       <div class="side-header">
         <div class="side-brand">
-          <img src="https://i.postimg.cc/XNwPRcH7/LOGO-2.jpg" alt="Hatvet" class="side-logo-img" />
+          <img src="LOGO%202.jpg" alt="Hatvet" class="side-logo-img" />
           <div class="side-brand-text">
             <div style="font-size:13.5px;font-weight:700;line-height:1.2;">Hatvet Pharma Pvt. Ltd.</div>
             <div style="font-size:10px;color:#99F6E4;font-weight:500;margin-top:2px;">Customer Relationship Management</div>
@@ -1027,15 +1110,41 @@
           </div>
         </section>
 
-        <!-- MODULE: PENDING FOR APPROVAL (BDM / BILLING / ADMIN / MANAGER) -->
+<!-- MODULE: PENDING FOR APPROVAL (BDM / BILLING / ADMIN / MANAGER) -->
         <section id="modPendingApproval" class="hidden">
-          <div class="card">
+          <div class="kpi-grid">
+            <div id="kpiCardNewDoc" class="kpi-card teal clickable" onclick="openApprovalSection('newDoc')">
+              <div class="kpi-label">New Doctor Approvals</div>
+              <div id="kpiAppNewDoc" class="kpi-value">0</div>
+              <div class="kpi-sub">Click to review submissions</div>
+            </div>
+            <div id="kpiCardCloseLedger" class="kpi-card danger clickable hidden" onclick="openApprovalSection('closeLedger')">
+              <div class="kpi-label">Ledger Closure Requests</div>
+              <div id="kpiAppCloseLedger" class="kpi-value">0</div>
+              <div class="kpi-sub">Click to review requests</div>
+            </div>
+            <div id="kpiCardGps" class="kpi-card warn clickable hidden" onclick="openApprovalSection('gps')">
+              <div class="kpi-label">Clinic GPS Updates</div>
+              <div id="kpiAppGps" class="kpi-value">0</div>
+              <div class="kpi-sub">Click to verify locations</div>
+            </div>
+            <div id="kpiCardRePunch" class="kpi-card clickable hidden" onclick="openApprovalSection('rePunch')">
+              <div class="kpi-label">Re-Punch In Requests</div>
+              <div id="kpiAppRePunch" class="kpi-value">0</div>
+              <div class="kpi-sub">Same-day re-entry requests</div>
+            </div>
+          </div>
+
+          <div id="newDocApprovalCard" class="card hidden">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Pending for Approval</h3>
+                <h3 class="card-title">New Doctor Approvals</h3>
                 <div style="font-size:12px;color:var(--muted);margin-top:2px;">Review submissions, verify details, and approve to proceed.</div>
               </div>
-              <button class="btn-outline btn-sm" onclick="loadPendingDoctors('approval')">Refresh</button>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadPendingDoctors('approval')">Refresh</button>
+                <button class="btn-outline btn-sm" onclick="openApprovalSection('')">Close</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -1051,7 +1160,10 @@
                 <h3 class="card-title" style="color:var(--danger);">Pending Ledger Closure Requests</h3>
                 <div style="font-size:12px;color:var(--muted);margin-top:2px;">Approving will permanently close the ledger and remove it from Doctors Directory.</div>
               </div>
-              <button class="btn-outline btn-sm" onclick="loadCloseLedgerRequests()">Refresh</button>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadCloseLedgerRequests()">Refresh</button>
+                <button class="btn-outline btn-sm" onclick="openApprovalSection('')">Close</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -1067,7 +1179,10 @@
                 <h3 class="card-title">Pending Clinic GPS Updates</h3>
                 <div style="font-size:12px;color:var(--muted);margin-top:2px;">Verify location pin and approve to update clinic GPS in Doctors Directory.</div>
               </div>
-              <button class="btn-outline btn-sm" onclick="loadPendingGPS()">Refresh</button>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadPendingGPS()">Refresh</button>
+                <button class="btn-outline btn-sm" onclick="openApprovalSection('')">Close</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -1083,7 +1198,10 @@
                 <h3 class="card-title" style="color:var(--navy);">Pending Re-Punch In Requests (Same-Day)</h3>
                 <div style="font-size:12px;color:var(--muted);margin-top:2px;">Approve only if Field Staff needs to Punch In again on the same day after Punch Out.</div>
               </div>
-              <button class="btn-outline btn-sm" onclick="loadRePunchRequests()">Refresh</button>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadRePunchRequests()">Refresh</button>
+                <button class="btn-outline btn-sm" onclick="openApprovalSection('')">Close</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -1093,7 +1211,6 @@
             </div>
           </div>
         </section>
-
         <!-- MODULE: CLOSED LEDGERS (ADMIN, MANAGER, OFFICE STAFF) -->
         <section id="modClosedLedgers" class="hidden">
           <div class="card">
@@ -1269,6 +1386,11 @@
               <h3 class="card-title">Staff Calls Report</h3>
               <p style="font-size:13px;color:var(--muted);">Export date-wise count of Call / Visit Reports submitted by Field Staff.</p>
               <button class="btn-teal btn-sm" onclick="openDateExport('staff_calls')">Select Date &amp; Export</button>
+            </div>
+            <div id="dcrReportCard" class="card hidden">
+              <h3 class="card-title">DCR Summary</h3>
+              <p style="font-size:13px;color:var(--muted);">View &amp; export Daily Call Report summary with total calls, visited locations, KM travelled, and login hours.</p>
+              <button class="btn-teal btn-sm" onclick="openDcrSummaryModal()">View &amp; Export DCR</button>
             </div>
           </div>
         </section>
@@ -1599,6 +1721,119 @@
     </div>
   </div>
 
+	<!-- PUNCH OUT & SUBMIT DCR MODAL (FIELD STAFF) -->
+  <div id="punchOutDcrModal" class="modal-bg hidden" style="z-index:2560;">
+    <div class="modal" style="max-width:540px;">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div>
+          <h3 class="card-title" style="color:var(--danger);">Punch Out &amp; Submit DCR</h3>
+          <div id="dcrPrevSubtitle" style="font-size:12px;color:var(--muted);margin-top:2px;">Daily Call Report Summary</div>
+        </div>
+        <button class="btn-outline btn-sm" onclick="closePunchOutDcrModal()">Close</button>
+      </div>
+
+      <div id="dcrPrevLoading" style="padding:26px;text-align:center;color:var(--muted);font-size:13px;">
+        Loading today's Daily Call Report summary...
+      </div>
+
+      <div id="dcrPrevBody" class="hidden">
+        <div class="dcr-stat-grid">
+          <div class="dcr-stat-box">
+            <small>Total Calls Today</small>
+            <strong id="dcrPrevCalls">0</strong>
+          </div>
+          <div class="dcr-stat-box navy">
+            <small>Distance Travelled</small>
+            <strong id="dcrPrevKm">0.0 km</strong>
+          </div>
+          <div class="dcr-stat-box navy">
+            <small>Total Login Hours</small>
+            <strong id="dcrPrevHrs">00:00 Hrs</strong>
+          </div>
+          <div class="dcr-stat-box">
+            <small>Work City &amp; Travel</small>
+            <strong id="dcrPrevMeta" style="font-size:13px;">-</strong>
+          </div>
+        </div>
+
+        <div id="dcrPrevTiming" style="font-size:12px;color:var(--muted);background:#F8FAFC;padding:8px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;"></div>
+
+        <label style="margin-top:4px;">Visited Clients / Call Locations</label>
+        <div id="dcrPrevVisitsList" class="dcr-visits-box"></div>
+
+        <label>Closing Remarks <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
+        <textarea id="dcrClosingRemarks" rows="2" placeholder="Add any closing notes for today's Daily Call Report..."></textarea>
+
+        <div style="font-size:12px;color:#92400E;background:#FEF3C7;padding:9px 11px;border-radius:8px;margin-top:12px;line-height:1.45;">
+          Once you punch out and submit your DCR, a same-day re-punch in will require Admin approval.
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+          <button id="confirmPunchOutDcrBtn" class="btn-danger" style="flex:1;" onclick="confirmPunchOutWithDcr()">Punch Out &amp; Submit DCR</button>
+          <button class="btn-outline btn-sm" onclick="closePunchOutDcrModal()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN / MANAGER DCR SUMMARY REPORT MODAL -->
+  <div id="dcrSummaryModal" class="modal-bg hidden" style="z-index:2450;">
+    <div class="modal" style="max-width:1080px;">
+      <div class="card-header" style="margin-bottom:12px;">
+        <div>
+          <h3 class="card-title">DCR Summary </h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Filter by date range and field staff to review or export Daily Call Reports.</div>
+        </div>
+        <button class="btn-outline btn-sm" onclick="closeDcrSummaryModal()">Close</button>
+      </div>
+
+      <div class="dcr-filter-row">
+        <div>
+          <label style="margin-top:0;">From Date</label>
+          <input type="date" id="dcrFromDate" />
+        </div>
+        <div>
+          <label style="margin-top:0;">To Date</label>
+          <input type="date" id="dcrToDate" />
+        </div>
+        <div>
+          <label style="margin-top:0;">Select Staff Name</label>
+          <select id="dcrStaffSelect">
+            <option value="ALL">All Field Staff</option>
+          </select>
+        </div>
+        <button id="loadDcrSummaryBtn" class="btn-teal btn-sm" style="height:40px;" onclick="loadDcrSummaryReport()">View Summary</button>
+        <button id="exportDcrCsvBtn" class="btn-outline btn-sm" style="height:40px;" onclick="exportDcrSummaryCsv()">Download CSV</button>
+      </div>
+
+      <div id="dcrSummaryStats" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;" class="hidden"></div>
+
+      <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Staff Name</th>
+              <th>Zone</th>
+              <th>City / Travel</th>
+              <th>Punch In</th>
+              <th>Punch Out</th>
+              <th>Login Hrs</th>
+              <th>Total KM</th>
+              <th>Calls</th>
+              <th>Visited Clients / Locations</th>
+              <th>Remarks</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="dcrSummaryBody">
+            <tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px;">Select date and staff, then click "View Summary".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- DATE RANGE EXPORT MODAL -->
   <div id="dateExportModal" class="modal-bg hidden">
     <div class="modal" style="max-width:400px;">
@@ -1629,6 +1864,7 @@
           <div id="kDrName" style="color:var(--muted);font-size:13.5px;margin-top:2px;"></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="openActivityFormBtn" class="btn-primary btn-sm" style="margin-top:0;width:auto;" onclick="openActivityReportModal()">+ New Call </button>
           <button class="btn-teal btn-sm" onclick="exportSingleDoctorReport()">Export Report</button>
           <button class="btn-outline btn-sm" onclick="closeModal()">Close</button>
         </div>
@@ -1730,73 +1966,9 @@
         </div>
       </div>
 
-      <!-- TAB 2: COMBINED INTERACTIONS + ORDERS & PAYMENTS -->
+     <!-- TAB 2: INTERACTION TIMELINE & ORDERS/PAYMENTS HISTORY -->
       <div id="pTabActivity" class="hidden">
-        <div class="card" style="background:#F8FAFC;">
-          <strong id="interactionHeading" style="color:var(--navy);">+ Log New Call / Visit Report</strong>
-
-          <!-- Office Staff Call Mode -->
-          <select id="callMode" class="hidden" style="margin-top:10px;">
-            <option value="Phone Call">Phone Call</option>
-            <option value="WhatsApp Call">WhatsApp Call</option>
-            <option value="WhatsApp Text">WhatsApp Text</option>
-          </select>
-
-          <!-- Field Staff Met With -->
-          <select id="metWith" class="hidden" style="margin-top:10px;" onchange="toggleMetName()">
-            <option value="Doctor">Met With: Doctor</option>
-            <option value="Assistant">Met With: Assistant</option>
-            <option value="Office Staff">Met With: Office Staff</option>
-            <option value="Not Met">Not Met</option>
-          </select>
-
-          <input type="text" id="metPersonName" class="hidden" placeholder="Mention Name (Mandatory)" style="margin-top:8px;" />
-          <textarea id="newNote" rows="2" placeholder="Enter discussion summary, feedback, or follow-up details..." style="margin-top:8px;"></textarea>
-
-          <!-- Record Order or Payment (Inside Same Card) -->
-          <div id="orderPayBlock" class="section-divider">
-            <strong style="color:var(--navy);font-size:13.5px;">+ Record Order or Payment <span id="orderPayReqMark" class="req">*</span></strong>
-            <div style="margin-top:8px;">
-              <select id="txnType" onchange="toggleTxnFields()">
-                <option value="">-- Select Order / Payment Status --</option>
-                <option value="Order">Order</option>
-                <option value="Payment">Payment</option>
-                <option value="Order & Payment Both">Order &amp; Payment Both</option>
-                <option value="No Order / No Payment">No Order / No Payment</option>
-              </select>
-            </div>
-
-            <!-- Single Order or Payment Inputs -->
-            <div id="txnSingleWrap" class="form-grid hidden">
-              <input type="number" id="txnAmount" class="hidden" placeholder="Amount (INR)" />
-              <input type="file" id="txnAttachment" accept="image/*" capture="environment" class="hidden" />
-            </div>
-
-            <!-- Both Order & Payment Inputs -->
-            <div id="txnBothWrap" class="hidden" style="margin-top:8px;">
-              <div class="form-grid">
-                <div>
-                  <label style="margin-top:0;">Order <span class="req">*</span></label>
-                  <input type="number" id="txnOrderAmount" class="hidden" placeholder="Order Amount (INR)" />
-                  <input type="file" id="txnOrderAttachment" accept="image/*" capture="environment" class="hidden" />
-                </div>
-                <div>
-                  <label style="margin-top:0;">Payment <span class="req">*</span></label>
-                  <input type="number" id="txnPayAmount" class="hidden" placeholder="Payment Amount (INR)" />
-                  <input type="file" id="txnPayAttachment" accept="image/*" capture="environment" class="hidden" />
-                </div>
-              </div>
-            </div>
-
-            <input type="text" id="txnRemarks" class="hidden" placeholder="Remarks / Invoice No. / Payment Mode" style="margin-top:8px;" />
-          </div>
-
-          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-            <button id="interactionBtn" class="btn-teal btn-sm" onclick="saveCombinedActivity()">Save Report</button>
-          </div>
-        </div>
-
-        <h4 style="margin:14px 0 10px;color:var(--navy);">Interaction Timeline (Latest First)</h4>
+        <h4 style="margin:4px 0 10px;color:var(--navy);">Interaction Timeline (Latest First)</h4>
         <div id="kInteractions"></div>
 
         <h4 style="margin:18px 0 10px;color:var(--navy);">Orders &amp; Payments History</h4>
@@ -1810,12 +1982,86 @@
     </div>
   </div>
 
+  <!-- VISIT REPORT / CALL LOG & ORDER-PAYMENT MODAL -->
+  <div id="activityReportModal" class="modal-bg hidden" style="z-index:2350;">
+    <div class="modal" style="max-width:560px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <h3 id="interactionHeading" class="card-title">Visit Report</h3>
+          <div id="actModalSub" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <button class="btn-outline btn-sm" onclick="closeActivityReportModal()">Close</button>
+      </div>
+
+      <!-- Office Staff Call Mode -->
+      <select id="callMode" class="hidden" style="margin-top:6px;">
+        <option value="Phone Call">Phone Call</option>
+        <option value="WhatsApp Call">WhatsApp Call</option>
+        <option value="WhatsApp Text">WhatsApp Text</option>
+      </select>
+
+      <!-- Field Staff Met With -->
+      <select id="metWith" class="hidden" style="margin-top:6px;" onchange="toggleMetName()">
+        <option value="Doctor">Met With: Doctor</option>
+        <option value="Assistant">Met With: Assistant</option>
+        <option value="Office Staff">Met With: Office Staff</option>
+        <option value="Not Met">Not Met</option>
+      </select>
+
+      <input type="text" id="metPersonName" class="hidden" placeholder="Mention Name (Mandatory)" style="margin-top:8px;" />
+      <textarea id="newNote" rows="3" placeholder="Enter discussion summary, feedback, or follow-up details..." style="margin-top:8px;"></textarea>
+
+      <!-- Record Order or Payment -->
+      <div id="orderPayBlock" class="section-divider">
+        <strong style="color:var(--navy);font-size:13.5px;">+ Record Order or Payment <span id="orderPayReqMark" class="req">*</span></strong>
+        <div style="margin-top:8px;">
+          <select id="txnType" onchange="toggleTxnFields()">
+            <option value="">-- Select Order / Payment Status --</option>
+            <option value="Order">Order</option>
+            <option value="Payment">Payment</option>
+            <option value="Order & Payment Both">Order &amp; Payment Both</option>
+            <option value="No Order / No Payment">No Order / No Payment</option>
+          </select>
+        </div>
+
+        <!-- Single Order or Payment Inputs -->
+        <div id="txnSingleWrap" class="form-grid hidden">
+          <input type="number" id="txnAmount" class="hidden" placeholder="Amount (INR)" />
+          <input type="file" id="txnAttachment" accept="image/*" capture="environment" class="hidden" />
+        </div>
+
+        <!-- Both Order & Payment Inputs -->
+        <div id="txnBothWrap" class="hidden" style="margin-top:8px;">
+          <div class="form-grid">
+            <div>
+              <label style="margin-top:0;">Order <span class="req">*</span></label>
+              <input type="number" id="txnOrderAmount" class="hidden" placeholder="Order Amount (INR)" />
+              <input type="file" id="txnOrderAttachment" accept="image/*" capture="environment" class="hidden" />
+            </div>
+            <div>
+              <label style="margin-top:0;">Payment <span class="req">*</span></label>
+              <input type="number" id="txnPayAmount" class="hidden" placeholder="Payment Amount (INR)" />
+              <input type="file" id="txnPayAttachment" accept="image/*" capture="environment" class="hidden" />
+            </div>
+          </div>
+        </div>
+
+        <input type="text" id="txnRemarks" class="hidden" placeholder="Remarks / Invoice No. / Payment Mode" style="margin-top:8px;" />
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+        <button id="interactionBtn" class="btn-teal" style="flex:1;" onclick="saveCombinedActivity()">Submit Visit Report</button>
+        <button class="btn-outline btn-sm" onclick="closeActivityReportModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbwYfj4gV7wj2IXRMKNkf-ildsjy085Zpcr0K2se1tFL6ut7Wyn2Ep3CV4GD3dZRIEQ/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycby83tDWN6ExvYkIZuwzVPoqga3yUpKCHakku4UDUIjmIb_lQtSWeK89_xBawy3V3X_d/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -1834,7 +2080,10 @@
       chart: '<svg class="svg-icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
       settings: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
       navArrow: '<svg class="svg-icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>',
-      check: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+      check: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>',
+      gpsOk: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      gpsOff: '<svg class="svg-icon" viewBox="0 0 24 24"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 10a7 7 0 0 0-10.5-6.15"/><path d="M5.13 5.13A7 7 0 0 0 5 10c0 7 7 13 7 13a27.8 27.8 0 0 0 4.65-5.34"/></svg>',
+      whatsapp: '<svg class="svg-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.41 1.3-1.95 1.38-.51.08-1.15.11-1.85-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.28-5.06-4.48-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.59-.37.79-.37.2 0 .4 0 .57.01.18.01.43-.07.67.51.25.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.65 2.06 1.14 1.01 2.1 1.33 2.4 1.48.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.72-.17 1.4z"/></svg>'
     };
 
     let currentUser = null;
@@ -2058,6 +2307,8 @@ async function doLogin() {
 
       document.getElementById("exportReportBtn").classList.toggle("hidden", isField);
       document.getElementById("attReportCard").classList.toggle("hidden", !isAdmin);
+      const dcrCard = document.getElementById("dcrReportCard");
+      if (dcrCard) dcrCard.classList.toggle("hidden", !isAdmin);
       document.getElementById("fieldGpsCard").classList.toggle("hidden", !isField);
       document.getElementById("mapCardTitle").textContent = isField ? "Nearby Doctors Map" : "Field Staff Live Map (Today)";
       const mapCtrl = document.getElementById("adminMapControls");
@@ -2087,7 +2338,7 @@ async function doLogin() {
           { id: "modDashboard", label: "Dashboard", icon: SVG.dashboard },
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
           { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
-          { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard },
+          { id: "modPendingApproval", label: "Approvals", icon: SVG.clipboard },
           { id: "modClosedLedgers", label: "Closed Ledgers", icon: SVG.archive },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
           { id: "modAttendance", label: "Attendance", icon: SVG.clock },
@@ -2100,7 +2351,7 @@ async function doLogin() {
         applyPermittedZonesDropdown();
         navItems.push(
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
-          { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard }
+          { id: "modPendingApproval", label: "Approvals", icon: SVG.clipboard }
         );
 		} else if (isField) {
         zSel.classList.add("hidden");
@@ -2120,7 +2371,7 @@ async function doLogin() {
           { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
           { id: "modTodo", label: "To Do", icon: SVG.checkSquare },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus },
-          { id: "modPendingApproval", label: "Pending for Approval", icon: SVG.clipboard },
+          { id: "modPendingApproval", label: "Approvals", icon: SVG.clipboard },
           { id: "modClosedLedgers", label: "Closed Ledgers", icon: SVG.archive },
           { id: "modInteractions", label: "Interactions", icon: SVG.phone },
           { id: "modOrders", label: "Orders & Payments", icon: SVG.card },
@@ -2133,6 +2384,7 @@ async function doLogin() {
           <span class="side-icon">${item.icon}</span>
           <span class="nav-text">${item.label}</span>
           ${item.id === "modTodo" ? '<span id="todoCountBadge" class="nav-badge hidden">0</span>' : ''}
+          ${item.id === "modPendingApproval" ? '<span id="approvalCountBadge" class="nav-badge zero">0</span>' : ''}
         </button>
       `).join("");
 
@@ -2161,6 +2413,11 @@ async function doLogin() {
           <span>${shortLabels[item.id] || item.label}</span>
         </button>
       `).join("") + moreBtnHtml;
+
+      approvalCounts = { newDoc: 0, closeLedger: 0, gps: 0, rePunch: 0 };
+      activeApprovalPanel = "";
+      syncApprovalKpiVisibility();
+      updateApprovalBadges();
 
       fieldDataLoaded = false;
       fieldDutyStatus = "NOT_PUNCHED_IN";
@@ -2239,6 +2496,8 @@ async function doLogin() {
       if (modId === "modUnregistered") renderUnregisteredDoctors();
       if (modId === "modAddDoctor") loadPendingDoctors("mine");
       if (modId === "modPendingApproval") {
+        syncApprovalKpiVisibility();
+        openApprovalSection("");
         loadPendingDoctors("approval");
         if (currentUser.role === "Manager" || currentUser.role === "Admin") {
           loadCloseLedgerRequests();
@@ -2509,6 +2768,64 @@ async function doLogin() {
       btn.textContent = "Submit for Approval";
     }
 
+    let approvalCounts = { newDoc: 0, closeLedger: 0, gps: 0, rePunch: 0 };
+    let activeApprovalPanel = "";
+
+    function syncApprovalKpiVisibility() {
+      const role = currentUser ? currentUser.role : "";
+      const isMgr = (role === "Manager" || role === "Admin");
+      const isStrictAdmin = (role === "Admin");
+      const elClose = document.getElementById("kpiCardCloseLedger");
+      const elGps = document.getElementById("kpiCardGps");
+      const elRePunch = document.getElementById("kpiCardRePunch");
+      if (elClose) elClose.classList.toggle("hidden", !isMgr);
+      if (elGps) elGps.classList.toggle("hidden", !isMgr);
+      if (elRePunch) elRePunch.classList.toggle("hidden", !isStrictAdmin);
+    }
+
+    function updateApprovalBadges() {
+      const nDoc = Number(approvalCounts.newDoc) || 0;
+      const nClose = Number(approvalCounts.closeLedger) || 0;
+      const nGps = Number(approvalCounts.gps) || 0;
+      const nRe = Number(approvalCounts.rePunch) || 0;
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setVal("kpiAppNewDoc", nDoc);
+      setVal("kpiAppCloseLedger", nClose);
+      setVal("kpiAppGps", nGps);
+      setVal("kpiAppRePunch", nRe);
+
+      const total = nDoc + nClose + nGps + nRe;
+      const navBadge = document.getElementById("approvalCountBadge");
+      if (navBadge) {
+        navBadge.textContent = total;
+        navBadge.classList.toggle("zero", total === 0);
+      }
+    }
+
+    function openApprovalSection(key) {
+      if (key && activeApprovalPanel === key) {
+        activeApprovalPanel = "";
+      } else {
+        activeApprovalPanel = key || "";
+      }
+
+      const map = {
+        newDoc: { kpi: "kpiCardNewDoc", card: "newDocApprovalCard" },
+        closeLedger: { kpi: "kpiCardCloseLedger", card: "closeLedgerApprovalCard" },
+        gps: { kpi: "kpiCardGps", card: "gpsApprovalCard" },
+        rePunch: { kpi: "kpiCardRePunch", card: "rePunchApprovalCard" }
+      };
+
+      Object.keys(map).forEach(k => {
+        const kpiEl = document.getElementById(map[k].kpi);
+        const cardEl = document.getElementById(map[k].card);
+        const isActive = (k === activeApprovalPanel);
+        if (kpiEl) kpiEl.classList.toggle("active-kpi", isActive);
+        if (cardEl) cardEl.classList.toggle("hidden", !isActive);
+      });
+    }
+
     async function loadPendingDoctors(viewMode = "approval") {
       try {
         const res = await apiCall({
@@ -2543,6 +2860,8 @@ async function doLogin() {
             : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No doctor submissions yet.</td></tr>';
         } else {
           pendingCache = list;
+          approvalCounts.newDoc = list.length;
+          updateApprovalBadges();
           document.getElementById("bdmPendingBody").innerHTML = list.length
             ? list.map((r, idx) => `
                 <tr>
@@ -2694,14 +3013,18 @@ async function doLogin() {
     }
 
     async function loadCloseLedgerRequests() {
-      const card = document.getElementById("closeLedgerApprovalCard");
       const isMgr = (currentUser.role === "Manager" || currentUser.role === "Admin");
-      card.classList.toggle("hidden", !isMgr);
-      if (!isMgr) return;
+      if (!isMgr) {
+        approvalCounts.closeLedger = 0;
+        updateApprovalBadges();
+        return;
+      }
 
       try {
         const res = await apiCall({ action: "getCloseLedgerRequests", zone: activeZone });
         const list = res.requests || [];
+        approvalCounts.closeLedger = list.length;
+        updateApprovalBadges();
         document.getElementById("closeLedgerReqBody").innerHTML = list.length
           ? list.map(r => `
               <tr>
@@ -2755,14 +3078,18 @@ async function doLogin() {
     }
 
     async function loadPendingGPS() {
-      const card = document.getElementById("gpsApprovalCard");
       const isMgr = (currentUser.role === "Manager" || currentUser.role === "Admin");
-      card.classList.toggle("hidden", !isMgr);
-      if (!isMgr) return;
+      if (!isMgr) {
+        approvalCounts.gps = 0;
+        updateApprovalBadges();
+        return;
+      }
 
       try {
         const res = await apiCall({ action: "getPendingGPS", zone: activeZone });
         const list = res.requests || [];
+        approvalCounts.gps = list.length;
+        updateApprovalBadges();
         document.getElementById("gpsReqBody").innerHTML = list.length
           ? list.map(r => `
               <tr>
@@ -2969,7 +3296,9 @@ async function doLogin() {
             <div>
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                 <h4>${escHtml(d.LedgerName || "-")}</h4>
-                <span class="badge ${hasGps ? 'badge-teal' : 'badge-warn'}">${hasGps ? 'GPS Mapped' : 'No GPS'}</span>
+                <span class="gps-icon-badge ${hasGps ? 'mapped' : 'unmapped'}" title="${hasGps ? 'GPS Mapped' : 'No GPS'}" aria-label="${hasGps ? 'GPS Mapped' : 'No GPS'}">
+                  ${hasGps ? SVG.gpsOk : SVG.gpsOff}
+                </span>
               </div>
               <div class="doc-meta"><strong>Doctor:</strong> ${escHtml(d.Dr_Name || "-")}</div>
               <div class="doc-meta"><strong>Mobile:</strong> ${escHtml(d.Mobile || "-")} | <span class="badge badge-navy">${escHtml(d.Zone)}</span></div>
@@ -2980,8 +3309,8 @@ async function doLogin() {
             </div>
             <div class="doc-actions">
               <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
-              ${cleanMob ? `<a class="btn-outline btn-sm" href="tel:${cleanMob}">Call</a>` : ""}
-              ${cleanMob ? `<a class="btn-outline btn-sm" style="color:#16A34A;border-color:#BBF7D0;" href="https://wa.me/91${cleanMob}" target="_blank">WhatsApp</a>` : ""}
+              ${cleanMob ? `<a class="btn-outline btn-sm doc-icon-btn call-btn" href="tel:${cleanMob}" title="Call" aria-label="Call">${SVG.phone}</a>` : ""}
+              ${cleanMob ? `<a class="btn-outline btn-sm doc-icon-btn wa-btn" href="https://wa.me/91${cleanMob}" target="_blank" title="WhatsApp" aria-label="WhatsApp">${SVG.whatsapp}</a>` : ""}
             </div>
           </div>
         `;
@@ -3224,15 +3553,19 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
       const isField = (currentUser.role === "Field Staff");
       const isAdmin = (currentUser.role === "Admin" || currentUser.role === "Manager");
 
+     const openActBtn = document.getElementById("openActivityFormBtn");
       if (isField) {
-        document.getElementById("interactionHeading").textContent = "+ Visit Report";
-        document.getElementById("interactionBtn").textContent = "Save Visit Report";
+        document.getElementById("interactionHeading").textContent = "Visit Report";
+        document.getElementById("interactionBtn").textContent = "Submit Visit Report";
+        if (openActBtn) openActBtn.textContent = "+ New Call";
       } else if (isOffice) {
-        document.getElementById("interactionHeading").textContent = "+ Log New Call";
-        document.getElementById("interactionBtn").textContent = "Save Call Log";
+        document.getElementById("interactionHeading").textContent = "Log New Call";
+        document.getElementById("interactionBtn").textContent = "Submit Call Log";
+        if (openActBtn) openActBtn.textContent = "+ Log Call";
       } else {
-        document.getElementById("interactionHeading").textContent = "+ Log New Call / Visit Report";
-        document.getElementById("interactionBtn").textContent = "Save Report";
+        document.getElementById("interactionHeading").textContent = "Log Call / Visit Report";
+        document.getElementById("interactionBtn").textContent = "Submit Report";
+        if (openActBtn) openActBtn.textContent = "+ Visit / Call Report";
       }
 
       document.getElementById("callMode").classList.toggle("hidden", !isOffice);
@@ -3363,7 +3696,37 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
       `;
     }
 
-    function closeModal() { document.getElementById("kundaliModal").classList.add("hidden"); }
+    function closeModal() {
+      closeActivityReportModal();
+      document.getElementById("kundaliModal").classList.add("hidden");
+    }
+
+    function openActivityReportModal() {
+      if (!selectedDoc) return;
+      const subEl = document.getElementById("actModalSub");
+      if (subEl) subEl.textContent = `${selectedDoc.LedgerName || "-"} (${selectedDoc.Zone || ""} Zone)`;
+
+      document.getElementById("metWith").value = "Doctor";
+      document.getElementById("metPersonName").value = "";
+      document.getElementById("newNote").value = "";
+      document.getElementById("txnType").value = "";
+      document.getElementById("txnAmount").value = "";
+      document.getElementById("txnAttachment").value = "";
+      document.getElementById("txnOrderAmount").value = "";
+      document.getElementById("txnPayAmount").value = "";
+      document.getElementById("txnOrderAttachment").value = "";
+      document.getElementById("txnPayAttachment").value = "";
+      document.getElementById("txnRemarks").value = "";
+      toggleMetName();
+      toggleTxnFields();
+
+      document.getElementById("activityReportModal").classList.remove("hidden");
+    }
+
+    function closeActivityReportModal() {
+      const m = document.getElementById("activityReportModal");
+      if (m) m.classList.add("hidden");
+    }
 
     function toggleMetName() {
       const isField = (currentUser && currentUser.role === "Field Staff");
@@ -3511,8 +3874,10 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           }
         }
 
+        closeActivityReportModal();
         showToast("Report saved successfully.");
-        openProfile(selectedDoc);
+        await openProfile(selectedDoc);
+        openProfileTab("pTabActivity", document.querySelectorAll(".modal-tab")[1]);
       } catch (e) {
         showToast("Failed to save report. Please try again.", true);
       }
@@ -3966,16 +4331,18 @@ async function submitRePunchRequest() {
 }
 
 async function loadRePunchRequests() {
-  const card = document.getElementById("rePunchApprovalCard");
-  if (!card) return;
   const isStrictAdmin = (currentUser && currentUser.role === "Admin");
-  card.classList.toggle("hidden", !isStrictAdmin);
-  if (!isStrictAdmin) return;
+  if (!isStrictAdmin) {
+    approvalCounts.rePunch = 0;
+    updateApprovalBadges();
+    return;
+  }
 
   try {
     const res = await apiCall({ action: "getRePunchRequests", zone: activeZone });
     const list = res.requests || [];
-    document.getElementById("rePunchReqBody").innerHTML = list.length
+    approvalCounts.rePunch = list.length;
+    updateApprovalBadges();    document.getElementById("rePunchReqBody").innerHTML = list.length
       ? list.map(r => `
           <tr>
             <td>${escHtml(r.Requested_At)}</td>
@@ -4144,16 +4511,82 @@ function handlePunchInClick() {
 
 async function handlePunchOutClick() {
   if (fieldDutyStatus !== "PUNCHED_IN") return;
-  const ok = await showConfirm(
-    "Confirm Punch Out",
-    "Are you sure you want to punch out? Once punched out, a same-day re-punch in will require Admin approval.",
-    "Yes, Punch Out",
-    true
-  );
-  if (!ok) return;
-  sendGPS("punch_out");
+  openPunchOutDcrModal();
 }
 
+async function openPunchOutDcrModal() {
+  const modal = document.getElementById("punchOutDcrModal");
+  const loadingEl = document.getElementById("dcrPrevLoading");
+  const bodyEl = document.getElementById("dcrPrevBody");
+  const submitBtn = document.getElementById("confirmPunchOutDcrBtn");
+
+  document.getElementById("dcrClosingRemarks").value = "";
+  loadingEl.classList.remove("hidden");
+  bodyEl.classList.add("hidden");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Punch Out & Submit DCR";
+  modal.classList.remove("hidden");
+
+  try {
+    const res = await apiCall({
+      action: "getMyDcrPreview",
+      staffName: currentUser.name,
+      zone: activeZone,
+      lat: myLat || "",
+      lng: myLng || ""
+    });
+
+    if (res && res.status === "success" && res.summary) {
+      const s = res.summary;
+      document.getElementById("dcrPrevSubtitle").textContent = `Daily Call Report Summary • ${s.date || ""}`;
+      document.getElementById("dcrPrevCalls").textContent = Number(s.totalCalls || 0);
+      document.getElementById("dcrPrevKm").textContent = `${Number(s.totalKm || 0).toFixed(1)} km`;
+      document.getElementById("dcrPrevHrs").textContent = s.loginHrs || "-";
+      const metaText = [s.workCity, s.travelMode].filter(Boolean).join(" • ") || "-";
+      document.getElementById("dcrPrevMeta").textContent = metaText;
+      document.getElementById("dcrPrevTiming").innerHTML =
+        `<strong>Punch In:</strong> ${escHtml(s.punchIn || "-")} &nbsp;|&nbsp; <strong>Current Time:</strong> ${escHtml(s.currentTime || "-")}`;
+
+      const visits = Array.isArray(s.visits) ? s.visits : [];
+      document.getElementById("dcrPrevVisitsList").innerHTML = visits.length
+        ? visits.map((v, idx) => `
+            <div class="dcr-visit-row">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                <strong>${idx + 1}. ${escHtml(v.ledgerName || "-")}</strong>
+                <span class="badge badge-navy">${escHtml(v.time || "-")}</span>
+              </div>
+              <div style="color:var(--muted);font-size:11.5px;margin-top:2px;">
+                Location: ${escHtml(v.city || "-")}${v.notes ? ` &bull; ${escHtml(v.notes)}` : ""}
+              </div>
+            </div>
+          `).join("")
+        : '<div style="padding:16px;text-align:center;color:var(--muted);font-size:12.5px;">No client calls / visits logged today.</div>';
+
+      loadingEl.classList.add("hidden");
+      bodyEl.classList.remove("hidden");
+      submitBtn.disabled = false;
+    } else {
+      closePunchOutDcrModal();
+      showToast((res && res.message) || "Failed to load DCR summary.", true);
+    }
+  } catch (e) {
+    closePunchOutDcrModal();
+    showToast("Unable to load today's DCR summary.", true);
+  }
+}
+
+function closePunchOutDcrModal() {
+  const m = document.getElementById("punchOutDcrModal");
+  if (m) m.classList.add("hidden");
+}
+
+function confirmPunchOutWithDcr() {
+  const btn = document.getElementById("confirmPunchOutDcrBtn");
+  const dcrRemarks = document.getElementById("dcrClosingRemarks").value.trim();
+  btn.disabled = true;
+  btn.textContent = "Submitting DCR...";
+  sendGPS("punch_out", { dcrRemarks });
+}
 let myTodayCalls = 0, myTodayKm = 0;
 
 function updateMyCallsBadge(count, km) {
@@ -4210,7 +4643,7 @@ function sendGPS(mode, extra = {}) {
     myLat = pos.coords.latitude;
     myLng = pos.coords.longitude;
     try {
-      const res = await apiCall({
+const res = await apiCall({
         action: "updateLocation",
         staffName: currentUser.name,
         zone: activeZone,
@@ -4218,10 +4651,15 @@ function sendGPS(mode, extra = {}) {
         lng: myLng,
         mode,
         workCity: extra.workCity || "",
-        travelMode: extra.travelMode || ""
+        travelMode: extra.travelMode || "",
+        dcrRemarks: extra.dcrRemarks || ""
       });
 
       if (res.status !== "success") {
+        if (mode === "punch_out") {
+          const btn = document.getElementById("confirmPunchOutDcrBtn");
+          if (btn) { btn.disabled = false; btn.textContent = "Punch Out & Submit DCR"; }
+        }
         showToast(res.message || "Action blocked.", true);
         loadMyTodayCalls();
         return;
@@ -4239,7 +4677,10 @@ function sendGPS(mode, extra = {}) {
         showToast("Punched In successfully.");
         applyFieldDutyState("PUNCHED_IN", res);
       } else if (mode === "punch_out") {
-        showToast("Punched Out successfully.");
+        closePunchOutDcrModal();
+        const btn = document.getElementById("confirmPunchOutDcrBtn");
+        if (btn) { btn.disabled = false; btn.textContent = "Punch Out & Submit DCR"; }
+        showToast("Punched Out & DCR submitted successfully.");
         applyFieldDutyState("PUNCHED_OUT", { punchOut: `${res.area || ""} (${res.time || ""})` });
       } else if (!res.ignored && fieldDutyStatus === "PUNCHED_IN") {
         badge.className = "badge badge-teal";
@@ -4251,9 +4692,17 @@ function sendGPS(mode, extra = {}) {
         applyFieldDutyState(res.dutyStatus, res);
       }
     } catch (e) {
+      if (mode === "punch_out") {
+        const btn = document.getElementById("confirmPunchOutDcrBtn");
+        if (btn) { btn.disabled = false; btn.textContent = "Punch Out & Submit DCR"; }
+      }
       showToast("Failed to sync GPS.", true);
     }
   }, () => {
+    if (mode === "punch_out") {
+      const btn = document.getElementById("confirmPunchOutDcrBtn");
+      if (btn) { btn.disabled = false; btn.textContent = "Punch Out & Submit DCR"; }
+    }
     badge.className = "badge badge-danger";
     badge.textContent = "Permission Denied";
     status.textContent = "Enable location permission to Punch In & track attendance.";
@@ -4580,6 +5029,131 @@ const staffPinIcon = L.divIcon({
       }
 
       document.getElementById("dateExportModal").classList.remove("hidden");
+    }
+
+	let dcrSummaryCache = [];
+
+    function openDcrSummaryModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("dcrFromDate").value = today;
+      document.getElementById("dcrToDate").value = today;
+
+      const zNorm = String(activeZone || "").trim().toLowerCase();
+      const fieldStaffNames = [...new Set(
+        (adminCache.users || [])
+          .filter(u => {
+            if (String(u.Role || "").trim().toLowerCase() !== "field staff") return false;
+            if (activeZone === "ALL") return true;
+            const allowed = String(u.Allowed_Zones || "").toLowerCase().split(",").map(s => s.trim());
+            return allowed.includes("all") || allowed.includes(zNorm);
+          })
+          .map(u => String(u.Name || "").trim())
+          .filter(Boolean)
+      )].sort();
+
+      const sel = document.getElementById("dcrStaffSelect");
+      sel.innerHTML = `<option value="ALL">All Field Staff</option>` +
+        fieldStaffNames.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+
+      document.getElementById("dcrSummaryModal").classList.remove("hidden");
+      loadDcrSummaryReport();
+    }
+
+    function closeDcrSummaryModal() {
+      document.getElementById("dcrSummaryModal").classList.add("hidden");
+    }
+
+    async function loadDcrSummaryReport() {
+      const fromDate = document.getElementById("dcrFromDate").value;
+      const toDate = document.getElementById("dcrToDate").value;
+      const staffName = document.getElementById("dcrStaffSelect").value || "ALL";
+      if (!fromDate || !toDate || fromDate > toDate) {
+        return showToast("Please select a valid date range.", true);
+      }
+
+      const btn = document.getElementById("loadDcrSummaryBtn");
+      const tbody = document.getElementById("dcrSummaryBody");
+      const statsEl = document.getElementById("dcrSummaryStats");
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+      tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:20px;">Loading DCR summary...</td></tr>';
+      statsEl.classList.add("hidden");
+
+      try {
+        const res = await apiCall({
+          action: "exportAdminReport",
+          reportType: "dcr_summary",
+          zone: activeZone,
+          fromDate,
+          toDate,
+          staffName
+        });
+        dcrSummaryCache = res.rows || [];
+
+        if (!dcrSummaryCache.length) {
+          tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px;">No DCR records found for the selected date range and staff.</td></tr>';
+        } else {
+          const totalCalls = dcrSummaryCache.reduce((sum, r) => sum + (Number(r.Total_Calls) || 0), 0);
+          const totalKm = dcrSummaryCache.reduce((sum, r) => sum + (parseFloat(r.Total_KM) || 0), 0);
+          statsEl.innerHTML = `
+            <span class="badge badge-navy" style="padding:5px 10px;">Records: ${dcrSummaryCache.length}</span>
+            <span class="badge badge-teal" style="padding:5px 10px;">Total Calls: ${totalCalls}</span>
+            <span class="badge badge-warn" style="padding:5px 10px;">Total Distance: ${totalKm.toFixed(1)} km</span>
+          `;
+          statsEl.classList.remove("hidden");
+
+          tbody.innerHTML = dcrSummaryCache.map(r => {
+            const st = String(r.DCR_Status || "");
+            const stCls = st === "Submitted" ? "badge-teal" : st.includes("Active") ? "badge-warn" : "badge-navy";
+            const cityTravel = [r.Work_City, r.Travel_Mode].filter(Boolean).join(" / ") || "-";
+            return `
+              <tr>
+                <td style="white-space:nowrap;">${escHtml(r.Date || "-")}</td>
+                <td><strong>${escHtml(r.Staff_Name || "-")}</strong></td>
+                <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                <td>${escHtml(cityTravel)}</td>
+                <td>${escHtml(r.Punch_In || "-")}</td>
+                <td>${escHtml(r.Punch_Out || "-")}</td>
+                <td style="white-space:nowrap;"><strong>${escHtml(r.Login_Hrs || "-")}</strong></td>
+                <td style="white-space:nowrap;"><strong>${escHtml(Number(r.Total_KM || 0).toFixed(1))} km</strong></td>
+                <td><span class="badge badge-teal">${escHtml(r.Total_Calls || 0)}</span></td>
+                <td style="min-width:220px;font-size:12px;">${escHtml(r.Visited_Clients || "No calls logged")}</td>
+                <td style="font-size:12px;">${escHtml(r.DCR_Remarks || "-")}</td>
+                <td><span class="badge ${stCls}">${escHtml(st || "-")}</span></td>
+              </tr>
+            `;
+          }).join("");
+        }
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--danger);padding:20px;">Failed to load DCR summary.</td></tr>';
+      }
+
+      btn.disabled = false;
+      btn.textContent = "View Summary";
+    }
+
+    function exportDcrSummaryCsv() {
+      if (!dcrSummaryCache.length) return showToast("No DCR records loaded to export.", true);
+      const fromDate = document.getElementById("dcrFromDate").value || "";
+      const toDate = document.getElementById("dcrToDate").value || "";
+      const staffName = document.getElementById("dcrStaffSelect").value || "ALL";
+
+      const headers = [
+        "Date", "Staff Name", "Zone", "Work City", "Travel Mode",
+        "Punch In", "Punch Out", "Login Hrs", "Total KM",
+        "Total Calls", "Visited Clients / Locations", "DCR Remarks", "Status"
+      ];
+      const keys = [
+        "Date", "Staff_Name", "Zone", "Work_City", "Travel_Mode",
+        "Punch_In", "Punch_Out", "Login_Hrs", "Total_KM",
+        "Total_Calls", "Visited_Clients", "DCR_Remarks", "DCR_Status"
+      ];
+      const lines = [headers.join(",")];
+      dcrSummaryCache.forEach(r => lines.push(keys.map(k => escCsv(r[k] ?? "")).join(",")));
+
+      const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
+      downloadCsv(`DCR_Summary_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`, lines);
+      showToast("DCR Summary CSV downloaded.");
     }
 
     function closeDateExport() { document.getElementById("dateExportModal").classList.add("hidden"); }
