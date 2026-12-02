@@ -931,7 +931,7 @@
               </div>
             </div>
             <div class="kpi-card teal">
-              <div class="kpi-label">Orders &amp; Payments</div>
+              <div class="kpi-label">Today Orders &amp; Payments</div>
               <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
                 <div style="flex:1;border-right:1px solid var(--border);padding-right:10px;">
                   <div style="font-size:11px;color:var(--muted);font-weight:600;">FIELD STAFF</div>
@@ -4665,7 +4665,7 @@ function handlePunchInClick() {
 async function handleMarkOnLeave() {
   const ok = await showConfirm(
     "Mark On Leave Today",
-    "Kya aap aaj apne aap ko 'On Leave' mark karna chahte hain? Iske baad aaj ke liye Punch In band ho jayega.",
+    "Are you sure you want to mark yourself 'On Leave' for today? Once confirmed, Punch In will be disabled for the rest of the day.",
     "Yes, I'm on Leave",
     false
   );
@@ -4684,7 +4684,7 @@ async function handleMarkOnLeave() {
       showToast((res && res.message) || "Could not mark leave.", true);
     }
   } catch (e) {
-    showToast("Internet connection check karein aur dobara try karein.", true);
+    showToast("Please check your internet connection and try again.", true);
   }
 }
 
