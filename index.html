@@ -960,7 +960,7 @@
               </div>
              <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Staff</th><th>Zone</th><th>In</th><th>Location</th></tr></thead>
+                  <thead><tr><th>Staff</th><th>Status</th><th>Zone</th><th>In</th><th>Out</th></tr></thead>
                   <tbody id="dashAttBody"></tbody>
                 </table>
               </div>
@@ -3412,11 +3412,83 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
         `;
       }).join("");
 
-      document.getElementById("dashAttBody").innerHTML = adminCache.attendance.length
-        ? adminCache.attendance.slice(0, 6).map(a => `
-            <tr><td>${escHtml(a.Staff_Name)}</td><td>${escHtml(a.Zone)}</td><td>${escHtml(a.Punch_In)}</td><td>${escHtml(a.Logout_Location || a.Last_Ping || "-")}</td></tr>
+      const attMap = {};
+      (adminCache.attendance || []).forEach(a => {
+        const key = String(a.Staff_Name || "").trim().toLowerCase();
+        if (key) attMap[key] = a;
+      });
+
+      const zNorm = String(activeZone || "").trim().toLowerCase();
+      const staffMap = {};
+
+      (adminCache.users || []).forEach(u => {
+        if (String(u.Role || "").trim().toLowerCase() !== "field staff") return;
+        const allowed = String(u.Allowed_Zones || "").split(",").map(s => s.trim()).filter(Boolean);
+        const allowedNorm = allowed.map(s => s.toLowerCase());
+        if (activeZone !== "ALL" && !allowedNorm.includes("all") && !allowedNorm.includes(zNorm)) return;
+        const name = String(u.Name || "").trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        staffMap[key] = {
+          name,
+          zone: activeZone !== "ALL" ? activeZone : (allowed.join(", ") || "-")
+        };
+      });
+
+      (adminCache.attendance || []).forEach(a => {
+        const name = String(a.Staff_Name || "").trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (!staffMap[key]) {
+          staffMap[key] = { name, zone: String(a.Zone || "-").trim() };
+        }
+      });
+
+      const dashAttRows = Object.keys(staffMap).map(key => {
+        const u = staffMap[key];
+        const a = attMap[key];
+        let status = "Inactive";
+        let badgeCls = "badge-danger";
+        let order = 4;
+        let inVal = "-";
+        let outVal = "-";
+        let zoneVal = u.zone;
+
+        if (a) {
+          zoneVal = a.Zone || zoneVal;
+          const pIn = String(a.Punch_In || "").trim();
+          const pOut = String(a.Punch_Out || "").trim();
+          if (pIn.toUpperCase() === "ON LEAVE") {
+            status = "Leave";
+            badgeCls = "badge-warn";
+            order = 3;
+          } else if (pIn && !pOut) {
+            status = "Active";
+            badgeCls = "badge-teal";
+            order = 1;
+            inVal = pIn;
+          } else if (pIn && pOut) {
+            status = "Punched Out";
+            badgeCls = "badge-navy";
+            order = 2;
+            inVal = pIn;
+            outVal = pOut;
+          }
+        }
+        return { name: u.name, status, badgeCls, order, zone: zoneVal, inVal, outVal };
+      }).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+
+      document.getElementById("dashAttBody").innerHTML = dashAttRows.length
+        ? dashAttRows.map(r => `
+            <tr>
+              <td><strong>${escHtml(r.name)}</strong></td>
+              <td><span class="badge ${r.badgeCls}">${escHtml(r.status)}</span></td>
+              <td>${escHtml(r.zone)}</td>
+              <td>${escHtml(r.inVal)}</td>
+              <td>${escHtml(r.outVal)}</td>
+            </tr>
           `).join("")
-        : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No staff active today.</td></tr>';
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No field staff found.</td></tr>';
 
       const dashCallsEl = document.getElementById("dashCallsBody");
       if (dashCallsEl) {
