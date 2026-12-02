@@ -1244,25 +1244,87 @@
           </div>
         </section>
 
-	<!-- MODULE 3: LIVE TRACKING -->
-        <section id="modLiveMap" class="hidden">
-          <div id="fieldGpsCard" class="card gps-strip-card hidden">
-            <div class="card-header" style="margin-bottom:0;">
-              <div style="min-width:0;width:100%;">
-                <strong class="gps-strip-title">Attendance &amp; Live GPS Tracking</strong>
-                <div class="gps-status-row" style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span id="gpsBadge" class="badge badge-warn">Not Punched In</span>
-                  <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Checking today's duty status...</span>
-                  <span id="fieldTodayCallsBadge" class="badge badge-navy" style="margin-left:auto;white-space:nowrap;">Calls: 0 (0.0 km)</span>
+	<!-- MODULE: FIELD STAFF HOME -->
+        <section id="modFieldHome" class="hidden">
+          <!-- PRE-PUNCH IN / LOCKED / LEAVE / PUNCHED OUT CARD -->
+          <div id="fieldDutyLockCard" class="card duty-lock-card">
+            <div class="duty-lock-icon">
+              <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <span id="gpsBadge" class="badge badge-warn">Not Punched In</span>
+              <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Checking today's duty status...</span>
+            </div>
+            <h3 id="dutyLockTitle" style="margin:6px 0 0;color:var(--navy);font-size:19px;">Punch In Required</h3>
+            <p id="dutyLockMsg" style="margin:0;max-width:340px;font-size:13px;color:var(--muted);line-height:1.5;">
+              Please click the <strong>Punch In</strong> button below to start your duty and unlock CRM modules.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:12px;">
+              <button id="punchInBtn" class="btn-teal" style="padding:13px 18px;font-size:15px;border-radius:10px;box-shadow:0 6px 16px rgba(13,148,136,0.28);" onclick="handlePunchInClick()">Punch In</button>
+              <button id="markLeaveBtn" class="btn-outline hidden" style="padding:11px 16px;border-color:#D97706;color:#92400E;background:#FEF3C7;border-radius:10px;" onclick="handleMarkOnLeave()">I'm on Leave Today</button>
+              <button id="reqRePunchBtn" class="btn-primary hidden" style="margin-top:0;padding:12px 16px;border-radius:10px;" onclick="openRePunchModal()">Request Re-Punch In</button>
+              <span id="rePunchPendingBadge" class="badge badge-warn hidden" style="padding:9px 12px;text-align:center;">Pending Admin Approval</span>
+              <button id="refreshDutyBtn" class="btn-outline hidden" style="padding:10px 16px;border-radius:10px;" onclick="loadMyTodayCalls(true)">Check Status</button>
+            </div>
+          </div>
+
+          <!-- ACTIVE DUTY HOME DASHBOARD (SHOWN AFTER PUNCH IN) -->
+          <div id="fieldActiveHomeCard" class="hidden">
+            <div class="card" style="border-top:4px solid var(--teal);">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <h2 id="fhUserName" style="margin:0;font-size:20px;color:var(--navy);">--</h2>
+                  <div id="fhDesignation" style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px;">Field Staff</div>
+                </div>
+                <span id="fhLiveBadge" class="badge badge-teal" style="padding:5px 10px;">Active &bull; On Duty</span>
+              </div>
+              <div id="fhLiveStatus" style="font-size:12px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">GPS Active</div>
+
+              <div class="dcr-stat-grid" style="margin-top:14px;">
+                <div class="dcr-stat-box navy">
+                  <small>Login Zone</small>
+                  <strong id="fhZone" style="font-size:15px;">-</strong>
+                </div>
+                <div class="dcr-stat-box">
+                  <small>Work City</small>
+                  <strong id="fhCity" style="font-size:15px;">-</strong>
+                </div>
+                <div class="dcr-stat-box">
+                  <small>Mode of Travel</small>
+                  <strong id="fhTravel" style="font-size:14px;">-</strong>
+                </div>
+                <div class="dcr-stat-box navy">
+                  <small>Punch In</small>
+                  <strong id="fhPunchIn" style="font-size:13px;">-</strong>
                 </div>
               </div>
-              <div class="gps-controls-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <button id="punchInBtn" class="btn-teal btn-sm" onclick="handlePunchInClick()">Punch In</button>
-                <button id="markLeaveBtn" class="btn-outline btn-sm hidden" style="border-color:#D97706;color:#92400E;background:#FEF3C7;" onclick="handleMarkOnLeave()">I'm on Leave Today</button>
-                <button id="punchOutBtn" class="btn-danger btn-sm hidden" onclick="handlePunchOutClick()">Punch Out</button>
-                <button id="reqRePunchBtn" class="btn-primary btn-sm hidden" style="margin-top:0;width:auto;" onclick="openRePunchModal()">Request Re-Punch In</button>
-                <span id="rePunchPendingBadge" class="badge badge-warn hidden" style="padding:7px 10px;">Pending Admin Approval</span>
-                <button id="refreshDutyBtn" class="btn-outline btn-sm hidden" onclick="loadMyTodayCalls(true)">Check Status</button>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card teal">
+                <div class="kpi-label">Today's Calls</div>
+                <div id="fhTodayCalls" class="kpi-value">0</div>
+                <div class="kpi-sub">Visits / reports logged today</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Distance Travelled</div>
+                <div id="fhTodayKm" class="kpi-value">0.0 km</div>
+                <div class="kpi-sub">Live GPS distance today</div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:14px;">
+              <button id="punchOutBtn" class="btn-danger" style="width:100%;padding:13px 16px;font-size:15px;border-radius:10px;" onclick="handlePunchOutClick()">Punch Out &amp; Submit DCR</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 3: LIVE TRACKING -->
+        <section id="modLiveMap" class="hidden">
+          <div id="mapMainCard" class="card map-main-card">
+            <div class="card-header">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
                 <select id="radiusFilter" class="btn-sm hidden" style="width:auto;" onchange="plotFieldMap()">
                   <option value="5">Within 5 km</option>
                   <option value="10" selected>Within 10 km</option>
@@ -1270,24 +1332,6 @@
                   <option value="50">Within 50 km</option>
                   <option value="99999">All Zone Doctors</option>
                 </select>
-              </div>
-            </div>
-          </div>
-
-          <div id="fieldDutyLockCard" class="card duty-lock-card hidden">
-            <div class="duty-lock-icon">
-              <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <h3 id="dutyLockTitle" style="margin:0;color:var(--navy);font-size:17px;">Punch In Required</h3>
-            <p id="dutyLockMsg" style="margin:0;max-width:340px;font-size:13px;color:var(--muted);line-height:1.5;">
-              Please click the <strong>Punch In</strong> button above to access the Nearby Doctors Map and other CRM modules.
-            </p>
-          </div>
-
-          <div id="mapMainCard" class="card map-main-card">
-            <div class="card-header">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
                 <div id="adminMapControls" class="admin-map-controls hidden">
                   <select id="adminMapStaffFilter" class="map-staff-select" onchange="handleAdminMapStaffOrDateChange()">
                     <option value="ALL">All Field Staff</option>
@@ -1296,8 +1340,8 @@
                   <button type="button" id="btnViewRoute" class="btn-teal btn-sm" onclick="loadAndPlotRouteHistory()">View Route</button>
                   <button type="button" id="btnClearRoute" class="btn-outline btn-sm hidden" onclick="clearRouteHistoryView()">Live View</button>
                   <div class="map-view-toggle">
-                    <button type="button" id="btnWithClients" class="map-view-btn active" onclick="setAdminMapClients(true)">With Clients</button>
-                    <button type="button" id="btnWithoutClients" class="map-view-btn" onclick="setAdminMapClients(false)">Without Clients</button>
+                    <button type="button" id="btnWithClients" class="map-view-btn" onclick="setAdminMapClients(true)">With Clients</button>
+                    <button type="button" id="btnWithoutClients" class="map-view-btn active" onclick="setAdminMapClients(false)">Without Clients</button>
                   </div>
                 </div>
               </div>
@@ -2321,7 +2365,6 @@ async function doLogin() {
       document.getElementById("attReportCard").classList.toggle("hidden", !isAdmin);
       const dcrCard = document.getElementById("dcrReportCard");
       if (dcrCard) dcrCard.classList.toggle("hidden", !isAdmin);
-      document.getElementById("fieldGpsCard").classList.toggle("hidden", !isField);
       document.getElementById("mapCardTitle").textContent = isField ? "Nearby Doctors Map" : "Field Staff Live Map (Today)";
       const mapCtrl = document.getElementById("adminMapControls");
       if (mapCtrl) mapCtrl.classList.toggle("hidden", !(isAdmin || isOffice));
@@ -2367,12 +2410,12 @@ async function doLogin() {
         );
 		} else if (isField) {
         zSel.classList.add("hidden");
-        document.getElementById("fieldGpsCard").classList.remove("hidden");
         document.getElementById("mapCardTitle").textContent = "Nearby Doctors Map";
         navItems.push(
+          { id: "modFieldHome", label: "Home", icon: SVG.dashboard },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
-	  { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus }
         );
      } else {
@@ -2401,6 +2444,7 @@ async function doLogin() {
       `).join("");
 
       const shortLabels = {
+	modFieldHome: "Home",
         modDashboard: "Home",
         modLiveMap: "Map",
         modDoctors: "Clients",
@@ -2470,8 +2514,9 @@ async function doLogin() {
         loadPendingDoctors("approval");
       }
      }
-
+    
     const MODULE_TITLES = {
+      modFieldHome: "Home",
       modDashboard: "Dashboard Overview",
       modDoctors: "Registered Clients Directory",
       modUnregistered: "Prospective Clients",
@@ -2488,12 +2533,12 @@ async function doLogin() {
     };
 
    function openModule(modId) {
-      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN" && modId !== "modLiveMap") {
+      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN" && modId !== "modFieldHome") {
         const msg = fieldDutyStatus === "PUNCHED_OUT" || fieldDutyStatus === "RE_PUNCH_PENDING"
           ? "You have already punched out for today. Admin approval is required to regain access."
           : "Please punch in first to access this section.";
         showToast(msg, true);
-        modId = "modLiveMap";
+        modId = "modFieldHome";
       }
       Object.keys(MODULE_TITLES).forEach(id => document.getElementById(id).classList.add("hidden"));
       document.getElementById(modId).classList.remove("hidden");
@@ -3530,7 +3575,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
         : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No transactions yet.</td></tr>';
     }
 
-    let adminMapShowClients = true;
+    let adminMapShowClients = false;
 
     function calcWorkHours(punchIn, punchOut) {
       const toMins = (val) => {
@@ -4322,10 +4367,12 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
     }
 
     // ================= MAPS & GPS =================
+    let mapLayerGroup = null;
     function initMap() {
       if (!mainMapObj) {
-        mainMapObj = L.map("mainMap").setView([22.9734, 78.6569], 5);
+        mainMapObj = L.map("mainMap", { preferCanvas: true }).setView([22.9734, 78.6569], 5);
         L.tileLayer(MAP_TILE_URL, { maxNativeZoom: 17, maxZoom: 19, attribution: MAP_ATTRIBUTION }).addTo(mainMapObj);
+        mapLayerGroup = L.layerGroup().addTo(mainMapObj);
       }
     }
 
@@ -4609,10 +4656,34 @@ async function handleRePunchAction(reqId, staffName, mode) {
   }
 }
 
+let fieldDutyInfo = { workCity: "", travelMode: "", punchIn: "", lastPing: "" };
+
+function renderFieldHomeDetails() {
+  if (!currentUser || currentUser.role !== "Field Staff") return;
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setText("fhUserName", currentUser.name || "-");
+  setText("fhDesignation", currentUser.role || "Field Staff");
+  setText("fhZone", activeZone || "-");
+  setText("fhCity", fieldDutyInfo.workCity || "-");
+  setText("fhTravel", fieldDutyInfo.travelMode || "-");
+  setText("fhPunchIn", fieldDutyInfo.punchIn || "-");
+  setText("fhTodayCalls", String(myTodayCalls || 0));
+  setText("fhTodayKm", `${Number(myTodayKm || 0).toFixed(1)} km`);
+  if (fieldDutyInfo.lastPing) {
+    setText("fhLiveStatus", `Last Location: ${fieldDutyInfo.lastPing}`);
+  }
+}
+
 function applyFieldDutyState(status, info = {}) {
   if (!currentUser || currentUser.role !== "Field Staff") return;
   fieldDutyStatus = status || "NOT_PUNCHED_IN";
   isPunchedInToday = (fieldDutyStatus === "PUNCHED_IN");
+
+  if (info.workCity) fieldDutyInfo.workCity = info.workCity;
+  if (info.travelMode) fieldDutyInfo.travelMode = info.travelMode;
+  if (info.punchIn) fieldDutyInfo.punchIn = info.punchIn;
+  else if (info.time && info.area && !fieldDutyInfo.punchIn) fieldDutyInfo.punchIn = `${info.area} (${info.time})`;
+  if (info.lastPing) fieldDutyInfo.lastPing = info.lastPing;
 
   const inBtn = document.getElementById("punchInBtn");
   const outBtn = document.getElementById("punchOutBtn");
@@ -4621,39 +4692,39 @@ function applyFieldDutyState(status, info = {}) {
   const refBtn = document.getElementById("refreshDutyBtn");
   const radSel = document.getElementById("radiusFilter");
   const lockCard = document.getElementById("fieldDutyLockCard");
+  const activeCard = document.getElementById("fieldActiveHomeCard");
   const lockTitle = document.getElementById("dutyLockTitle");
   const lockMsg = document.getElementById("dutyLockMsg");
-  const mapCard = document.getElementById("mapMainCard");
   const gpsBadge = document.getElementById("gpsBadge");
   const gpsStatus = document.getElementById("gpsStatus");
-
-  // Button visibility strictly state-based
   const leaveBtn = document.getElementById("markLeaveBtn");
+
   if (leaveBtn) leaveBtn.classList.toggle("hidden", fieldDutyStatus !== "NOT_PUNCHED_IN");
+  if (inBtn) {
+    inBtn.classList.toggle("hidden", !(fieldDutyStatus === "NOT_PUNCHED_IN" || fieldDutyStatus === "RE_PUNCH_APPROVED"));
+    inBtn.disabled = false;
+    inBtn.classList.remove("btn-punched-in");
+    inBtn.classList.add("btn-teal");
+    inBtn.textContent = (fieldDutyStatus === "RE_PUNCH_APPROVED") ? "Re-Punch In" : "Punch In";
+  }
+  if (outBtn) outBtn.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_IN");
+  if (reqBtn) reqBtn.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_OUT");
+  if (pendBadge) pendBadge.classList.toggle("hidden", fieldDutyStatus !== "RE_PUNCH_PENDING");
+  if (refBtn) refBtn.classList.toggle("hidden", fieldDutyStatus !== "RE_PUNCH_PENDING");
+  if (radSel) radSel.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_IN");
 
-  inBtn.classList.toggle("hidden", !(fieldDutyStatus === "NOT_PUNCHED_IN" || fieldDutyStatus === "RE_PUNCH_APPROVED"));
-  inBtn.disabled = false;
-  inBtn.classList.remove("btn-punched-in");
-  inBtn.classList.add("btn-teal");
-  inBtn.textContent = (fieldDutyStatus === "RE_PUNCH_APPROVED") ? "Re-Punch In" : "Punch In";
-
-  outBtn.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_IN");
-  reqBtn.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_OUT");
-  pendBadge.classList.toggle("hidden", fieldDutyStatus !== "RE_PUNCH_PENDING");
-  refBtn.classList.toggle("hidden", fieldDutyStatus !== "RE_PUNCH_PENDING");
-  radSel.classList.toggle("hidden", fieldDutyStatus !== "PUNCHED_IN");
-
-  // Lock/Unlock sidebar & bottom nav tabs
+  // Lock/Unlock sidebar & bottom nav tabs (Home hamesha unlocked rahega)
   document.querySelectorAll(".side-item, .bottom-nav-item").forEach(el => {
     const mod = el.getAttribute("data-mod");
-    if (mod && mod !== "modLiveMap") {
+    if (mod && mod !== "modFieldHome") {
       el.classList.toggle("nav-locked", !isPunchedInToday);
     }
   });
 
   if (isPunchedInToday) {
-    lockCard.classList.add("hidden");
-    mapCard.classList.remove("hidden");
+    if (lockCard) lockCard.classList.add("hidden");
+    if (activeCard) activeCard.classList.remove("hidden");
+    renderFieldHomeDetails();
     localStorage.setItem(getDutyStorageKey(), "1");
     startNativeBgTracking();
 
@@ -4664,29 +4735,25 @@ function applyFieldDutyState(status, info = {}) {
       loadClosedLedgers();
       loadPendingDoctors("mine");
     } else {
-      initMap();
-      setTimeout(() => {
-        if (mainMapObj) mainMapObj.invalidateSize();
-        plotFieldMap();
-      }, 200);
       if (!gpsInterval) startFieldGPS();
+      if (!document.getElementById("modLiveMap").classList.contains("hidden")) {
+        initMap();
+        setTimeout(() => { if (mainMapObj) mainMapObj.invalidateSize(); plotFieldMap(); }, 200);
+      }
     }
   } else {
     localStorage.removeItem(getDutyStorageKey());
     if (gpsInterval) { clearInterval(gpsInterval); gpsInterval = null; }
     stopStationaryMonitor();
     stopNativeBgTracking();
-    if (mainMapObj && mapMarkers.length) {
-      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
-      mapMarkers = [];
-    }
+    if (mapLayerGroup) mapLayerGroup.clearLayers();
 
-    mapCard.classList.add("hidden");
-    lockCard.classList.remove("hidden");
+    if (activeCard) activeCard.classList.add("hidden");
+    if (lockCard) lockCard.classList.remove("hidden");
 
-    // Force back to modLiveMap if currently on another tab
-    if (document.getElementById("modLiveMap").classList.contains("hidden")) {
-      openModule("modLiveMap");
+    // Force back to Home if currently on another tab
+    if (document.getElementById("modFieldHome").classList.contains("hidden")) {
+      openModule("modFieldHome");
     }
 
     if (fieldDutyStatus === "ON_LEAVE") {
@@ -4714,13 +4781,13 @@ function applyFieldDutyState(status, info = {}) {
       gpsBadge.textContent = "Re-Punch Approved";
       gpsStatus.textContent = "Approved by Admin — Ready to Punch In";
       lockTitle.textContent = "Re-Punch In Approved";
-      lockMsg.innerHTML = "Your re-punch in request has been approved by the Admin. Please click <strong>Re-Punch In</strong> above to resume your duty.";
+      lockMsg.innerHTML = "Your re-punch in request has been approved by the Admin. Please click <strong>Re-Punch In</strong> below to resume your duty.";
     } else {
       gpsBadge.className = "badge badge-warn";
       gpsBadge.textContent = "Not Punched In";
       gpsStatus.textContent = "Punch In required to start duty";
       lockTitle.textContent = "Punch In Required";
-      lockMsg.innerHTML = "Please click the <strong>Punch In</strong> button above to access the Nearby Doctors Map and other CRM modules.";
+      lockMsg.innerHTML = "Please click the <strong>Punch In</strong> button below to start your duty and unlock CRM modules.";
     }
   }
 }
@@ -4898,10 +4965,11 @@ let myTodayCalls = 0, myTodayKm = 0;
 function updateMyCallsBadge(count, km) {
   if (count !== undefined && count !== null) myTodayCalls = Number(count) || 0;
   if (km !== undefined && km !== null) myTodayKm = Number(km) || 0;
-  const el = document.getElementById("fieldTodayCallsBadge");
-  if (el) el.textContent = `Calls: ${myTodayCalls} (${myTodayKm.toFixed(1)} km)`;
+  const cEl = document.getElementById("fhTodayCalls");
+  const kEl = document.getElementById("fhTodayKm");
+  if (cEl) cEl.textContent = String(myTodayCalls);
+  if (kEl) kEl.textContent = `${myTodayKm.toFixed(1)} km`;
 }
-
 async function loadMyTodayCalls(showFeedback = false) {
   if (!currentUser) return;
   try {
@@ -5022,9 +5090,12 @@ function sendGPS(mode, extra = {}) {
       }
 
       if (mode === "punch_in") {
+        const liveTxt = `Punched In at ${res.time || ""} | ${res.area || ""}`;
         badge.className = "badge badge-teal";
         badge.textContent = "GPS Active";
-        status.textContent = `Punched In at ${res.time || ""} | ${res.area || ""}`;
+        status.textContent = liveTxt;
+        const fhLive = document.getElementById("fhLiveStatus");
+        if (fhLive) fhLive.textContent = liveTxt;
         startStationaryMonitor(myLat, myLng);
         showToast("Punched In successfully.");
         applyFieldDutyState("PUNCHED_IN", res);
@@ -5035,9 +5106,12 @@ function sendGPS(mode, extra = {}) {
         showToast("Punched Out & DCR submitted successfully.");
         applyFieldDutyState("PUNCHED_OUT", { punchOut: `${res.area || ""} (${res.time || ""})` });
       } else if (!res.ignored && fieldDutyStatus === "PUNCHED_IN") {
+        const liveTxt = `Live at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
         badge.className = "badge badge-teal";
         badge.textContent = "GPS Active";
-        status.textContent = `Live at ${res.time || ""} | ${res.area || (myLat.toFixed(4) + ", " + myLng.toFixed(4))}`;
+        status.textContent = liveTxt;
+        const fhLive = document.getElementById("fhLiveStatus");
+        if (fhLive) fhLive.textContent = liveTxt;
         updateMovementTracker(myLat, myLng);
         plotFieldMap();
       } else if (res.dutyStatus && res.dutyStatus !== fieldDutyStatus) {
@@ -5066,6 +5140,14 @@ function sendGPS(mode, extra = {}) {
     status.textContent = "Enable location permission to Punch In & track attendance.";
   }, { enableHighAccuracy: true });
 }
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
 
     let routeHistoryActive = false;
     let routeHistoryData = null;
@@ -5247,99 +5329,103 @@ const staffPinIcon = L.divIcon({
   iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -12]
 });
 
-	function plotFieldMap() {
-      if (!mainMapObj) return;
+	let fieldMapTimer = null;
+    function plotFieldMap() {
+      if (fieldMapTimer) clearTimeout(fieldMapTimer);
+      fieldMapTimer = setTimeout(_renderFieldMapNow, 250);
+    }
+
+    function _renderFieldMapNow() {
+      if (!mainMapObj || !mapLayerGroup) return;
       if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN") return;
-      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
+      mapLayerGroup.clearLayers();
       mapMarkers = [];
+
+      // Jab tak GPS location na mile, hazaaron clients plot mat karein
+      if (!myLat || !myLng) return;
+
       const maxKm = Number(document.getElementById("radiusFilter").value);
 
       // 1. Field Staff Current Location (Green)
-      if (myLat && myLng) {
-        const me = L.circleMarker([myLat, myLng], { radius: 9, color: "#15803D", fillColor: "#16A34A", fillOpacity: 0.9 })
-          .addTo(mainMapObj).bindPopup("<strong>Your Current Location</strong>");
-        mapMarkers.push(me);
-        mainMapObj.setView([myLat, myLng], maxKm <= 10 ? 12 : 10);
-      }
+      L.circleMarker([myLat, myLng], { radius: 9, color: "#15803D", fillColor: "#16A34A", fillOpacity: 0.95 })
+        .addTo(mapLayerGroup).bindPopup("<strong>Your Current Location</strong>");
+      mainMapObj.setView([myLat, myLng], maxKm <= 10 ? 12 : 10);
 
-      // 2. Registered Clients (Royal Blue Pin)
+      // 2. Registered Clients (Royal Blue Canvas Dot)
       allDoctors.forEach(d => {
         const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
         if (isNaN(lat) || isNaN(lng)) return;
-        let distText = "";
-        if (myLat && myLng) {
-          const dist = getDistanceKm(myLat, myLng, lat, lng);
-          if (dist > maxKm) return;
-          distText = `<br/>Distance: <strong>${dist.toFixed(1)} km</strong>`;
-        }
-        const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-        const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(`
-          <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client</span><br/>
-          <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}${distText}<br/>
-          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-            <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
-            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
-              ${SVG.navArrow} Get Direction
-            </a>
-          </div>
-        `);
-        mapMarkers.push(m);
+        const dist = getDistanceKm(myLat, myLng, lat, lng);
+        if (dist > maxKm) return;
+
+        L.circleMarker([lat, lng], {
+          radius: 6, color: "#FFFFFF", weight: 1.5, fillColor: "#2563EB", fillOpacity: 0.9
+        }).addTo(mapLayerGroup).bindPopup(() => {
+          const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+          return `
+            <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client</span><br/>
+            <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}<br/>
+            Distance: <strong>${dist.toFixed(1)} km</strong><br/>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
+              <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
+                ${SVG.navArrow} Get Direction
+              </a>
+            </div>
+          `;
+        });
       });
 
-      // 3. Prospective Clients / Unregistered (Amber Pin)
+      // 3. Prospective Clients (Amber Canvas Dot)
       unregisteredDoctors.forEach(u => {
         const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
         if (isNaN(lat) || isNaN(lng)) return;
+        const dist = getDistanceKm(myLat, myLng, lat, lng);
+        if (dist > maxKm) return;
 
-        let distText = "";
-        if (myLat && myLng) {
-          const dist = getDistanceKm(myLat, myLng, lat, lng);
-          if (dist > maxKm) return;
-          distText = `<br/>Distance: <strong>${dist.toFixed(1)} km</strong>`;
-        }
-
-        const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-        const m = L.marker([lat, lng], { icon: prospectivePinIcon }).addTo(mainMapObj).bindPopup(`
-          <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
-          <strong>${escHtml(u.Name || "-")}</strong>${distText}<br/>
-          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-            <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
-            <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
-              ${SVG.navArrow} Get Direction
-            </a>
-          </div>
-        `);
-        mapMarkers.push(m);
+        L.circleMarker([lat, lng], {
+          radius: 6, color: "#FFFFFF", weight: 1.5, fillColor: "#F59E0B", fillOpacity: 0.9
+        }).addTo(mapLayerGroup).bindPopup(() => {
+          const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+          return `
+            <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
+            <strong>${escHtml(u.Name || "-")}</strong><br/>
+            Distance: <strong>${dist.toFixed(1)} km</strong><br/>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
+              <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
+                ${SVG.navArrow} Get Direction
+              </a>
+            </div>
+          `;
+        });
       });
 
-      // 4. Closed Ledgers (Red Pin)
+      // 4. Closed Ledgers (Red Canvas Dot)
       closedLedgersCache.forEach(c => {
         const lat = parseFloat(c.Lat), lng = parseFloat(c.Lng);
         if (isNaN(lat) || isNaN(lng)) return;
+        const dist = getDistanceKm(myLat, myLng, lat, lng);
+        if (dist > maxKm) return;
 
-        let distText = "";
-        if (myLat && myLng) {
-          const dist = getDistanceKm(myLat, myLng, lat, lng);
-          if (dist > maxKm) return;
-          distText = `<br/>Distance: <strong>${dist.toFixed(1)} km</strong>`;
-        }
-
-        const m = L.marker([lat, lng], { icon: closedPinIcon }).addTo(mainMapObj).bindPopup(`
+        L.circleMarker([lat, lng], {
+          radius: 6, color: "#FFFFFF", weight: 1.5, fillColor: "#DC2626", fillOpacity: 0.9
+        }).addTo(mapLayerGroup).bindPopup(() => `
           <span class="badge badge-danger" style="margin-bottom:4px;">Closed Ledger</span><br/>
-          <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}${distText}<br/>
+          <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}<br/>
+          Distance: <strong>${dist.toFixed(1)} km</strong><br/>
           <small style="color:var(--muted);">Closed On: ${escHtml(c.Closed_At || "-")}</small>
         `);
-        mapMarkers.push(m);
       });
     }
 
-	function plotAdminMap() {
-      if (!mainMapObj) return;
+    function plotAdminMap() {
+      if (!mainMapObj || !mapLayerGroup) return;
       if (routeHistoryActive) {
         plotRouteHistoryOnMap();
         return;
       }
-      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
+      mapLayerGroup.clearLayers();
       mapMarkers = [];
       const bounds = [];
       const staffBounds = [];
@@ -5348,28 +5434,27 @@ const staffPinIcon = L.divIcon({
       const selectedStaff = staffSel ? staffSel.value : "ALL";
       const selectedNorm = String(selectedStaff || "ALL").trim().toLowerCase();
 
-      // 1. Field Staff Live Locations (Filtered by Dropdown)
+      // 1. Field Staff Live Locations (Green Pin)
       adminCache.attendance.forEach(a => {
         if (selectedStaff !== "ALL" && String(a.Staff_Name || "").trim().toLowerCase() !== selectedNorm) {
           return;
         }
         const lat = parseFloat(a.Live_Lat), lng = parseFloat(a.Live_Lng);
         if (!isNaN(lat) && !isNaN(lng)) {
-          const m = L.marker([lat, lng], { icon: staffPinIcon }).addTo(mainMapObj)
-            .bindPopup(`
+          L.marker([lat, lng], { icon: staffPinIcon }).addTo(mapLayerGroup)
+            .bindPopup(() => `
               <span class="badge badge-teal" style="margin-bottom:4px;">Field Staff</span><br/>
               <strong>${escHtml(a.Staff_Name)}</strong> (${escHtml(a.Zone)})<br/>
               Punch In: ${escHtml(a.Punch_In || "-")}<br/>
               Punch Out: ${escHtml(a.Punch_Out || "-")}<br/>
               Live: ${escHtml(a.Logout_Location || a.Last_Ping || "-")}
             `);
-          mapMarkers.push(m);
           bounds.push([lat, lng]);
           staffBounds.push([lat, lng]);
         }
       });
 
-      // 2. Client Pins (Sirf jab "With Clients" selected ho)
+      // 2. Client Pins (Fast Canvas Dots - Sirf jab "With Clients" selected ho)
       if (adminMapShowClients) {
         const zoneDocs = (activeZone === "ALL")
           ? allDoctors
@@ -5378,18 +5463,21 @@ const staffPinIcon = L.divIcon({
         zoneDocs.forEach(d => {
           const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
           if (isNaN(lat) || isNaN(lng)) return;
-          const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-          const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(`
-            <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client (${escHtml(d.Zone)})</span><br/>
-            <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}<br/>
-            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-              <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
-              <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
-                ${SVG.navArrow} Get Direction
-              </a>
-            </div>
-          `);
-          mapMarkers.push(m);
+          L.circleMarker([lat, lng], {
+            radius: 5, color: "#FFFFFF", weight: 1, fillColor: "#2563EB", fillOpacity: 0.85
+          }).addTo(mapLayerGroup).bindPopup(() => {
+            const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+            return `
+              <span class="badge badge-navy" style="margin-bottom:4px;">Registered Client (${escHtml(d.Zone)})</span><br/>
+              <strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}<br/>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <button class="btn-teal btn-sm" onclick="openProfileByIndex(${d._idx})">View Profile</button>
+                <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${dirUrl}" target="_blank">
+                  ${SVG.navArrow} Get Direction
+                </a>
+              </div>
+            `;
+          });
           bounds.push([lat, lng]);
         });
 
@@ -5400,18 +5488,21 @@ const staffPinIcon = L.divIcon({
         zoneUnreg.forEach(u => {
           const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
           if (isNaN(lat) || isNaN(lng)) return;
-          const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-          const m = L.marker([lat, lng], { icon: prospectivePinIcon }).addTo(mainMapObj).bindPopup(`
-            <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
-            <strong>${escHtml(u.Name || "-")}</strong><br/>
-            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
-              <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
-              <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
-                ${SVG.navArrow} Get Direction
-              </a>
-            </div>
-          `);
-          mapMarkers.push(m);
+          L.circleMarker([lat, lng], {
+            radius: 5, color: "#FFFFFF", weight: 1, fillColor: "#F59E0B", fillOpacity: 0.85
+          }).addTo(mapLayerGroup).bindPopup(() => {
+            const dirUrl = u["Google Maps URL"] || `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+            return `
+              <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span><br/>
+              <strong>${escHtml(u.Name || "-")}</strong><br/>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <button class="btn-teal btn-sm" onclick="openUnregProfile(${u._uIdx})">View Profile</button>
+                <a class="btn-outline btn-sm btn-icon-wrap" style="text-decoration:none;color:var(--navy);" href="${escHtml(dirUrl)}" target="_blank">
+                  ${SVG.navArrow} Get Direction
+                </a>
+              </div>
+            `;
+          });
           bounds.push([lat, lng]);
         });
 
@@ -5422,12 +5513,13 @@ const staffPinIcon = L.divIcon({
         zoneClosed.forEach(c => {
           const lat = parseFloat(c.Lat), lng = parseFloat(c.Lng);
           if (isNaN(lat) || isNaN(lng)) return;
-          const m = L.marker([lat, lng], { icon: closedPinIcon }).addTo(mainMapObj).bindPopup(`
+          L.circleMarker([lat, lng], {
+            radius: 5, color: "#FFFFFF", weight: 1, fillColor: "#DC2626", fillOpacity: 0.85
+          }).addTo(mapLayerGroup).bindPopup(() => `
             <span class="badge badge-danger" style="margin-bottom:4px;">Closed Ledger (${escHtml(c.Zone)})</span><br/>
             <strong>${escHtml(c.LedgerName || "-")}</strong><br/>Dr. ${escHtml(c.Dr_Name || "-")}<br/>
             <small style="color:var(--muted);">Closed By: ${escHtml(c.Closed_By || "-")} (${escHtml(c.Closed_At || "-")})</small>
           `);
-          mapMarkers.push(m);
           bounds.push([lat, lng]);
         });
       }
@@ -5749,10 +5841,15 @@ let dcrSummaryCache = [];
     }
 
 	async function logout(forceLogout = false) {
-      if (forceLogout !== true && currentUser && currentUser.role === "Office Staff") {
-        openPunchOutDcrModal("office_logout");
-        return;
-      }
+   if (forceLogout !== true && currentUser && currentUser.role === "Field Staff" && fieldDutyStatus === "PUNCHED_IN") {
+     showToast("Please Punch Out and submit your DCR before logging out.", true);
+     openModule("modFieldHome");
+     return;
+   }
+   if (forceLogout !== true && currentUser && currentUser.role === "Office Staff") {
+     openPunchOutDcrModal("office_logout");
+     return;
+   }
       if (gpsInterval) clearInterval(gpsInterval);
       stopStationaryMonitor();
       stopNativeBgTracking();
