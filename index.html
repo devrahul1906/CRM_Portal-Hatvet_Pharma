@@ -1258,6 +1258,7 @@
               </div>
               <div class="gps-controls-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <button id="punchInBtn" class="btn-teal btn-sm" onclick="handlePunchInClick()">Punch In</button>
+                <button id="markLeaveBtn" class="btn-outline btn-sm hidden" style="border-color:#D97706;color:#92400E;background:#FEF3C7;" onclick="handleMarkOnLeave()">I'm on Leave Today</button>
                 <button id="punchOutBtn" class="btn-danger btn-sm hidden" onclick="handlePunchOutClick()">Punch Out</button>
                 <button id="reqRePunchBtn" class="btn-primary btn-sm hidden" style="margin-top:0;width:auto;" onclick="openRePunchModal()">Request Re-Punch In</button>
                 <span id="rePunchPendingBadge" class="badge badge-warn hidden" style="padding:7px 10px;">Pending Admin Approval</span>
@@ -2063,7 +2064,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbxX7oZ7Vhy5IWWavWNbtb2D3oAlwyOkwFm8BcgZwX8XYQUMkp6Tz0fZeK7IHpNt4lij/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxB6-L-EsD0_lWVVYg9iBViW_mTw-yB2K8ikZ3voHcobFUEI1S8ErrWApWLg-b67juE/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2304,6 +2305,11 @@ async function doLogin() {
 
       const isAdmin = (currentUser.role === "Admin" || currentUser.role === "Manager");
       const isField = (currentUser.role === "Field Staff");
+      try {
+        if (window.HatvetNative && typeof window.HatvetNative.setFieldStaffMode === "function") {
+          window.HatvetNative.setFieldStaffMode(isField);
+        }
+      } catch (e) {}
       const isBilling = (currentUser.role === "Billing");
       const isOffice = (currentUser.role === "Office Staff");
 
@@ -4309,6 +4315,7 @@ function updateMovementTracker(lat, lng) {
   } else { checkStationaryStatus(); }
 }
 function checkStationaryStatus() {
+  if (window.HatvetNative && typeof window.HatvetNative.isNativeApp === "function" && window.HatvetNative.isNativeApp()) return;
   if (!isPunchedInToday || !lastMovedTime || stationaryAlertActive) return;
   if (Date.now() - lastMovedTime >= STATIONARY_LIMIT_MS) {
     stationaryAlertActive = true;
@@ -4545,6 +4552,9 @@ function applyFieldDutyState(status, info = {}) {
   const gpsStatus = document.getElementById("gpsStatus");
 
   // Button visibility strictly state-based
+  const leaveBtn = document.getElementById("markLeaveBtn");
+  if (leaveBtn) leaveBtn.classList.toggle("hidden", fieldDutyStatus !== "NOT_PUNCHED_IN");
+
   inBtn.classList.toggle("hidden", !(fieldDutyStatus === "NOT_PUNCHED_IN" || fieldDutyStatus === "RE_PUNCH_APPROVED"));
   inBtn.disabled = false;
   inBtn.classList.remove("btn-punched-in");
@@ -4603,7 +4613,15 @@ function applyFieldDutyState(status, info = {}) {
       openModule("modLiveMap");
     }
 
-    if (fieldDutyStatus === "PUNCHED_OUT") {
+    if (fieldDutyStatus === "ON_LEAVE") {
+      try { if (window.HatvetNative && window.HatvetNative.markOnLeaveToday) window.HatvetNative.markOnLeaveToday(); } catch (e) {}
+      gpsBadge.className = "badge badge-warn";
+      gpsBadge.textContent = "On Leave";
+      gpsStatus.textContent = "Marked On Leave for today";
+      lockTitle.textContent = "Marked On Leave Today";
+      lockMsg.innerHTML = "You have marked yourself <strong>On Leave</strong> for today. Duty tracking and alerts are paused for today.";
+    } else if (fieldDutyStatus === "PUNCHED_OUT") {
+      try { if (window.HatvetNative && window.HatvetNative.markPunchedOutToday) window.HatvetNative.markPunchedOutToday(); } catch (e) {}
       gpsBadge.className = "badge badge-navy";
       gpsBadge.textContent = "Punched Out";
       gpsStatus.textContent = info.punchOut ? `Out: ${info.punchOut}` : "Duty completed for today";
@@ -4641,6 +4659,32 @@ document.addEventListener("visibilitychange", () => {
 function handlePunchInClick() {
   if (fieldDutyStatus === "NOT_PUNCHED_IN" || fieldDutyStatus === "RE_PUNCH_APPROVED") {
     openPunchInModal();
+  }
+}
+
+async function handleMarkOnLeave() {
+  const ok = await showConfirm(
+    "Mark On Leave Today",
+    "Kya aap aaj apne aap ko 'On Leave' mark karna chahte hain? Iske baad aaj ke liye Punch In band ho jayega.",
+    "Yes, I'm on Leave",
+    false
+  );
+  if (!ok) return;
+  try {
+    const res = await apiCall({
+      action: "markOnLeave",
+      staffName: currentUser.name,
+      zone: activeZone
+    });
+    if (res && res.status === "success") {
+      try { if (window.HatvetNative && window.HatvetNative.markOnLeaveToday) window.HatvetNative.markOnLeaveToday(); } catch (e) {}
+      showToast(res.message || "Marked as On Leave for today.");
+      applyFieldDutyState("ON_LEAVE");
+    } else {
+      showToast((res && res.message) || "Could not mark leave.", true);
+    }
+  } catch (e) {
+    showToast("Internet connection check karein aur dobara try karein.", true);
   }
 }
 
@@ -4812,6 +4856,9 @@ function startFieldGPS() {
     if (mainMapObj) mainMapObj.invalidateSize();
     plotFieldMap();
   }, 150);
+  if (window.HatvetNative && typeof window.HatvetNative.isNativeApp === "function" && window.HatvetNative.isNativeApp()) {
+    return;
+  }
   sendGPS("ping");
   if (gpsInterval) clearInterval(gpsInterval);
   gpsInterval = setInterval(() => {
@@ -4820,6 +4867,10 @@ function startFieldGPS() {
 }
 
 function sendGPS(mode, extra = {}) {
+  if (mode === "ping" && window.HatvetNative && typeof window.HatvetNative.isNativeApp === "function" && window.HatvetNative.isNativeApp()) {
+    loadMyTodayCalls();
+    return;
+  }
   const badge = document.getElementById("gpsBadge");
   const status = document.getElementById("gpsStatus");
   if (!navigator.geolocation) {
