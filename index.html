@@ -1449,15 +1449,28 @@
         <section id="modSettings" class="hidden">
           <div class="card">
             <div class="card-header">
-              <h3 class="card-title">User &amp; Access Management</h3>
-              <span class="badge badge-teal">Passwords Protected</span>
+              <div>
+                <h3 class="card-title">User &amp; Access Management</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Add, edit roles/zones, reset passwords, or remove CRM users.</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span class="badge badge-teal">Salted SHA-256</span>
+                <button class="btn-outline btn-sm" onclick="loadAdminData()">Refresh</button>
+                <button id="addCrmUserBtn" class="btn-teal btn-sm hidden" onclick="openAddUserModal()">+ Add New User</button>
+              </div>
             </div>
-            <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
-              Tip: Run <code>hashAllExistingPasswords</code> once in Google Apps Script to convert plain-text passwords to SHA-256 hashes.
-            </p>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Allowed Zones</th><th>Password Status</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Allowed Zones</th>
+                    <th>Password Status</th>
+                    <th id="settingsActionTh" class="hidden">Action</th>
+                  </tr>
+                </thead>
                 <tbody id="settingsUsersBody"></tbody>
               </table>
             </div>
@@ -2106,13 +2119,84 @@
       </div>
     </div>
   </div>
+	
+	<!-- ADD / EDIT USER MODAL (ADMIN ONLY) -->
+  <div id="userManageModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:460px;">
+      <div class="card-header">
+        <h3 id="umTitle" class="card-title">Add New User</h3>
+        <button class="btn-outline btn-sm" onclick="closeUserManageModal()">Close</button>
+      </div>
+
+      <label>Full Name <span class="req">*</span></label>
+      <input type="text" id="umName" placeholder="e.g. Rohit Verma" />
+
+      <label>Username / Login ID <span class="req">*</span></label>
+      <input type="text" id="umUsername" placeholder="e.g. Rohit" autocomplete="off" />
+
+      <div id="umPassWrap">
+        <label>Password <span class="req">*</span></label>
+        <input type="password" id="umPassword" placeholder="Minimum 4 characters" autocomplete="new-password" />
+      </div>
+
+      <label>Role / Designation <span class="req">*</span></label>
+      <select id="umRole">
+        <option value="Field Staff">Field Staff</option>
+        <option value="Office Staff">Office Staff</option>
+        <option value="Billing">Billing</option>
+        <option value="Manager">Manager</option>
+        <option value="Admin">Admin</option>
+      </select>
+
+      <label>Allowed Zones <span class="req">*</span></label>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;background:#F8FAFC;padding:10px 12px;border-radius:8px;border:1px solid var(--border);font-size:13px;">
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="umZoneAll" value="All" onchange="toggleAllZonesCheckbox()" style="width:auto;" /> All Zones
+        </label>
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" class="um-zone-cb" value="North" onchange="syncAllZoneCheckbox()" style="width:auto;" /> North
+        </label>
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" class="um-zone-cb" value="South" onchange="syncAllZoneCheckbox()" style="width:auto;" /> South
+        </label>
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" class="um-zone-cb" value="Central" onchange="syncAllZoneCheckbox()" style="width:auto;" /> Central
+        </label>
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" class="um-zone-cb" value="Western" onchange="syncAllZoneCheckbox()" style="width:auto;" /> Western
+        </label>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        <button id="saveCrmUserBtn" class="btn-teal" style="flex:1;" onclick="saveCrmUser()">Save User</button>
+        <button class="btn-outline btn-sm" onclick="closeUserManageModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET PASSWORD MODAL (ADMIN ONLY) -->
+  <div id="resetPassModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:400px;">
+      <div class="card-header">
+        <h3 class="card-title">Reset User Password</h3>
+        <button class="btn-outline btn-sm" onclick="closeResetPassModal()">Close</button>
+      </div>
+      <div id="rpUserLabel" style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:8px;"></div>
+      <label>New Password <span class="req">*</span></label>
+      <input type="password" id="rpNewPass" placeholder="Enter new password (min 4 chars)" autocomplete="new-password" />
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        <button id="confirmResetPassBtn" class="btn-teal" style="flex:1;" onclick="confirmResetUserPassword()">Update Password</button>
+        <button class="btn-outline btn-sm" onclick="closeResetPassModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbwGdNFB6vTzXLZgCBdsGmxgqulFzCTwr8_OY_5hJJ6PWmJe9Jkb969G6sOzQ-MzJDV2/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxs4DrEz6kltq6Hm2gqirTcJKS_jFzdlCt0wr5BRoMr6gZ3xt7U9cQWTijHgoxg4e7w/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -3669,11 +3753,205 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           }).join("")
         : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No orders or payments recorded.</td></tr>';
 
+      renderSettingsUsersTable();
+    }
+
+    // ================= USER & ACCESS MANAGEMENT (ADMIN ONLY) =================
+    let userModalMode = "add";
+    let resetTargetUsername = "";
+
+    function renderSettingsUsersTable() {
+      const isStrictAdmin = (currentUser && currentUser.role === "Admin");
+      const addBtn = document.getElementById("addCrmUserBtn");
+      const actTh = document.getElementById("settingsActionTh");
+      if (addBtn) addBtn.classList.toggle("hidden", !isStrictAdmin);
+      if (actTh) actTh.classList.toggle("hidden", !isStrictAdmin);
+
+      const colSpan = isStrictAdmin ? 6 : 5;
+      const myUname = String((currentUser && currentUser.username) || "").trim().toLowerCase();
+
       document.getElementById("settingsUsersBody").innerHTML = adminCache.users.length
-        ? adminCache.users.map(u => `
-            <tr><td><strong>${escHtml(u.Name)}</strong></td><td>${escHtml(u.User_name)}</td><td>${escHtml(u.Role)}</td><td>${escHtml(u.Allowed_Zones)}</td><td><span class="badge ${u.Security.includes('SHA') ? 'badge-teal' : 'badge-warn'}">${escHtml(u.Security)}</span></td></tr>
-          `).join("")
-        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No users found.</td></tr>';
+        ? adminCache.users.map((u, idx) => {
+            const isSelf = String(u.User_name || "").trim().toLowerCase() === myUname;
+            return `
+              <tr>
+                <td><strong>${escHtml(u.Name)}</strong></td>
+                <td>${escHtml(u.User_name)}</td>
+                <td><span class="badge badge-navy">${escHtml(u.Role)}</span></td>
+                <td>${escHtml(u.Allowed_Zones)}</td>
+                <td><span class="badge ${u.Security.includes('SHA') ? 'badge-teal' : 'badge-warn'}">${escHtml(u.Security)}</span></td>
+                ${isStrictAdmin ? `
+                  <td style="white-space:nowrap;">
+                    <button class="btn-outline btn-sm" onclick="openEditUserModal(${idx})">Edit</button>
+                    <button class="btn-teal btn-sm" onclick="openResetPassModal('${escHtml(u.User_name)}', '${escHtml(u.Name)}')">Reset Pass</button>
+                    ${isSelf ? "" : `<button class="btn-danger btn-sm" onclick="deleteCrmUser('${escHtml(u.User_name)}', '${escHtml(u.Name)}')">Delete</button>`}
+                  </td>
+                ` : ""}
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="${colSpan}" style="text-align:center;color:var(--muted);">No users found.</td></tr>`;
+    }
+
+    function toggleAllZonesCheckbox() {
+      const allChecked = document.getElementById("umZoneAll").checked;
+      document.querySelectorAll(".um-zone-cb").forEach(cb => { cb.checked = allChecked; });
+    }
+
+    function syncAllZoneCheckbox() {
+      const cbs = Array.from(document.querySelectorAll(".um-zone-cb"));
+      document.getElementById("umZoneAll").checked = cbs.every(cb => cb.checked);
+    }
+
+    function getSelectedZonesString() {
+      if (document.getElementById("umZoneAll").checked) return "All";
+      return Array.from(document.querySelectorAll(".um-zone-cb"))
+        .filter(cb => cb.checked)
+        .map(cb => cb.value)
+        .join(", ");
+    }
+
+    function setZonesCheckboxes(zonesStr) {
+      const parts = String(zonesStr || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+      const isAll = parts.includes("all");
+      document.getElementById("umZoneAll").checked = isAll;
+      document.querySelectorAll(".um-zone-cb").forEach(cb => {
+        cb.checked = isAll || parts.includes(cb.value.toLowerCase());
+      });
+    }
+
+    function openAddUserModal() {
+      userModalMode = "add";
+      document.getElementById("umTitle").textContent = "Add New User";
+      document.getElementById("umName").value = "";
+      document.getElementById("umUsername").value = "";
+      document.getElementById("umUsername").disabled = false;
+      document.getElementById("umPassword").value = "";
+      document.getElementById("umPassWrap").classList.remove("hidden");
+      document.getElementById("umRole").value = "Field Staff";
+      setZonesCheckboxes("North");
+      document.getElementById("saveCrmUserBtn").textContent = "Create User";
+      document.getElementById("userManageModal").classList.remove("hidden");
+    }
+
+    function openEditUserModal(idx) {
+      const u = adminCache.users[idx];
+      if (!u) return;
+      userModalMode = "edit";
+      document.getElementById("umTitle").textContent = "Edit User Access";
+      document.getElementById("umName").value = u.Name || "";
+      document.getElementById("umUsername").value = u.User_name || "";
+      document.getElementById("umUsername").disabled = true;
+      document.getElementById("umPassWrap").classList.add("hidden");
+      document.getElementById("umRole").value = u.Role || "Field Staff";
+      setZonesCheckboxes(u.Allowed_Zones || "");
+      document.getElementById("saveCrmUserBtn").textContent = "Save Changes";
+      document.getElementById("userManageModal").classList.remove("hidden");
+    }
+
+    function closeUserManageModal() {
+      document.getElementById("userManageModal").classList.add("hidden");
+    }
+
+    async function saveCrmUser() {
+      const name = document.getElementById("umName").value.trim();
+      const targetUsername = document.getElementById("umUsername").value.trim();
+      const password = document.getElementById("umPassword").value.trim();
+      const role = document.getElementById("umRole").value;
+      const allowedZones = getSelectedZonesString();
+
+      if (!name || !targetUsername || !allowedZones) {
+        return showToast("Please fill Name, Username, and select at least one Zone.", true);
+      }
+      if (userModalMode === "add" && password.length < 4) {
+        return showToast("Password must be at least 4 characters.", true);
+      }
+
+      const btn = document.getElementById("saveCrmUserBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      try {
+        const res = await apiCall({
+          action: userModalMode === "add" ? "addCrmUser" : "updateCrmUser",
+          name,
+          targetUsername,
+          password,
+          role,
+          allowedZones
+        });
+        if (res && res.status === "success") {
+          closeUserManageModal();
+          showToast(res.message);
+          loadAdminData();
+        } else {
+          showToast((res && res.message) || "Failed to save user.", true);
+        }
+      } catch (e) {
+        showToast("Server error saving user.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = userModalMode === "add" ? "Create User" : "Save Changes";
+    }
+
+    function openResetPassModal(targetUsername, staffName) {
+      resetTargetUsername = targetUsername;
+      document.getElementById("rpUserLabel").textContent = `${staffName} (${targetUsername})`;
+      document.getElementById("rpNewPass").value = "";
+      document.getElementById("resetPassModal").classList.remove("hidden");
+    }
+
+    function closeResetPassModal() {
+      document.getElementById("resetPassModal").classList.add("hidden");
+    }
+
+    async function confirmResetUserPassword() {
+      const newPassword = document.getElementById("rpNewPass").value.trim();
+      if (newPassword.length < 4) return showToast("Password must be at least 4 characters.", true);
+
+      const btn = document.getElementById("confirmResetPassBtn");
+      btn.disabled = true;
+      btn.textContent = "Updating...";
+      try {
+        const res = await apiCall({
+          action: "resetCrmUserPassword",
+          targetUsername: resetTargetUsername,
+          newPassword
+        });
+        if (res && res.status === "success") {
+          closeResetPassModal();
+          showToast(res.message);
+          loadAdminData();
+        } else {
+          showToast((res && res.message) || "Failed to reset password.", true);
+        }
+      } catch (e) {
+        showToast("Server error resetting password.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Update Password";
+    }
+
+    async function deleteCrmUser(targetUsername, staffName) {
+      const ok = await showConfirm(
+        "Delete User",
+        `Are you sure you want to permanently remove "${staffName}" (${targetUsername}) from CRM?`,
+        "Delete User",
+        true
+      );
+      if (!ok) return;
+
+      try {
+        const res = await apiCall({ action: "deleteCrmUser", targetUsername });
+        if (res && res.status === "success") {
+          showToast(res.message);
+          loadAdminData();
+        } else {
+          showToast((res && res.message) || "Failed to delete user.", true);
+        }
+      } catch (e) {
+        showToast("Server error deleting user.", true);
+      }
     }
 
     // ================= DOCTOR PROFILE MODAL (COMBINED TAB) =================
