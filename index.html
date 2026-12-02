@@ -1289,9 +1289,12 @@
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <h3 id="mapCardTitle" class="card-title">Field Staff Live Map (Today)</h3>
                 <div id="adminMapControls" class="admin-map-controls hidden">
-                  <select id="adminMapStaffFilter" class="map-staff-select" onchange="plotAdminMap()">
+                  <select id="adminMapStaffFilter" class="map-staff-select" onchange="handleAdminMapStaffOrDateChange()">
                     <option value="ALL">All Field Staff</option>
                   </select>
+                  <input type="date" id="routeHistoryDate" onchange="handleAdminMapStaffOrDateChange()" style="width:auto;padding:5px 8px;font-size:12px;border-radius:8px;" title="Select Date for Route History" />
+                  <button type="button" id="btnViewRoute" class="btn-teal btn-sm" onclick="loadAndPlotRouteHistory()">View Route</button>
+                  <button type="button" id="btnClearRoute" class="btn-outline btn-sm hidden" onclick="clearRouteHistoryView()">Live View</button>
                   <div class="map-view-toggle">
                     <button type="button" id="btnWithClients" class="map-view-btn active" onclick="setAdminMapClients(true)">With Clients</button>
                     <button type="button" id="btnWithoutClients" class="map-view-btn" onclick="setAdminMapClients(false)">Without Clients</button>
@@ -1301,6 +1304,7 @@
               <button class="btn-outline btn-sm" onclick="refreshMapModule()">Refresh Map</button>
             </div>
             <div id="mainMap" class="map-box"></div>
+            <div id="routeHistoryInfoBar" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#F8FAFC;border:1px solid var(--border);font-size:12.5px;line-height:1.5;"></div>
           </div>
         </section>
 
@@ -2064,7 +2068,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbznKoPIN8DKYbGsFaRW6anLEPCt7Nirep3rw4CIHp2PXFqgG2V2uCSFgwVOxX2ywypV/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyn4v6k5005F_KQXNSaAw47xp0aUpE-sBrzzuU6qPt7-FGlVDHGOJgyhs7i7dLyt3nP/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -5063,12 +5067,164 @@ function sendGPS(mode, extra = {}) {
   }, { enableHighAccuracy: true });
 }
 
-    function getDistanceKm(lat1, lon1, lat2, lon2) {
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    let routeHistoryActive = false;
+    let routeHistoryData = null;
+    let routePolylineObj = null;
+
+    function handleAdminMapStaffOrDateChange() {
+      const dateInp = document.getElementById("routeHistoryDate");
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const selectedDate = dateInp ? dateInp.value : todayIso;
+      if (selectedDate && selectedDate !== todayIso) {
+        loadAndPlotRouteHistory();
+      } else if (routeHistoryActive) {
+        loadAndPlotRouteHistory();
+      }
+    }
+
+    function clearRouteHistoryView() {
+      routeHistoryActive = false;
+      routeHistoryData = null;
+      if (routePolylineObj && mainMapObj) {
+        mainMapObj.removeLayer(routePolylineObj);
+        routePolylineObj = null;
+      }
+      const btnClr = document.getElementById("btnClearRoute");
+      const infoBar = document.getElementById("routeHistoryInfoBar");
+      const titleEl = document.getElementById("mapCardTitle");
+      if (btnClr) btnClr.classList.add("hidden");
+      if (infoBar) infoBar.classList.add("hidden");
+      if (titleEl) titleEl.textContent = "Field Staff Live Map (Today)";
+      plotAdminMap();
+    }
+
+    async function loadAndPlotRouteHistory() {
+      const staffSel = document.getElementById("adminMapStaffFilter");
+      const dateInp = document.getElementById("routeHistoryDate");
+      const staffName = staffSel ? staffSel.value : "ALL";
+      const dateVal = dateInp && dateInp.value ? dateInp.value : new Date().toISOString().slice(0, 10);
+
+      if (!staffName || staffName === "ALL") {
+        return showToast("Please select a specific Field Staff from the dropdown to view route history.", true);
+      }
+
+      initMap();
+      const btn = document.getElementById("btnViewRoute");
+      if (btn) { btn.disabled = true; btn.textContent = "Loading..."; }
+
+      try {
+        const res = await apiCall({
+          action: "getStaffRouteHistory",
+          staffName,
+          date: dateVal
+        });
+        if (!res || res.status !== "success") {
+          showToast((res && res.message) || "Failed to load route history.", true);
+        } else {
+          routeHistoryActive = true;
+          routeHistoryData = res;
+          const btnClr = document.getElementById("btnClearRoute");
+          const titleEl = document.getElementById("mapCardTitle");
+          if (btnClr) btnClr.classList.remove("hidden");
+          if (titleEl) titleEl.textContent = `Route History: ${staffName} (${res.date})`;
+          plotRouteHistoryOnMap();
+        }
+      } catch (e) {
+        showToast("Unable to load route history.", true);
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = "View Route"; }
+    }
+
+    function formatGpsEventsSummary(events) {
+      if (!Array.isArray(events) || !events.length) return "";
+      const items = [];
+      let pendingOffTime = "";
+      events.forEach(ev => {
+        if (ev.eventType === "GPS_OFF") {
+          pendingOffTime = ev.time || "-";
+          items.push(`<span class="badge badge-danger">GPS OFF: ${escHtml(pendingOffTime)}</span>`);
+        } else if (ev.eventType === "GPS_ON") {
+          items.push(`<span class="badge badge-teal">GPS ON: ${escHtml(ev.time || "-")}</span>`);
+          pendingOffTime = "";
+        }
+      });
+      return items.join(" &rarr; ");
+    }
+
+    function plotRouteHistoryOnMap() {
+      if (!mainMapObj || !routeHistoryData) return;
+      mapMarkers.forEach(m => mainMapObj.removeLayer(m));
+      mapMarkers = [];
+      if (routePolylineObj) {
+        mainMapObj.removeLayer(routePolylineObj);
+        routePolylineObj = null;
+      }
+
+      const pts = Array.isArray(routeHistoryData.points) ? routeHistoryData.points : [];
+      const latLngs = [];
+
+      pts.forEach((p, idx) => {
+        const lat = parseFloat(p.lat);
+        const lng = parseFloat(p.lng);
+        if (isNaN(lat) || isNaN(lng)) return;
+        latLngs.push([lat, lng]);
+
+        const isStart = (idx === 0 || p.type === "IN");
+        const isEnd = (idx === pts.length - 1 && p.type === "OUT");
+        const color = isStart ? "#16A34A" : (isEnd ? "#DC2626" : "#2563EB");
+        const label = isStart ? "Punch In" : (isEnd ? "Punch Out" : `Point ${idx + 1}`);
+
+        const marker = L.circleMarker([lat, lng], {
+          radius: (isStart || isEnd) ? 8 : 5,
+          color: "#FFFFFF",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.95
+        }).addTo(mainMapObj).bindPopup(
+          `<strong>${escHtml(routeHistoryData.staffName)}</strong> (${escHtml(label)})<br/>Time: <strong>${escHtml(p.t || "-")}</strong>`
+        );
+        mapMarkers.push(marker);
+      });
+
+      if (latLngs.length > 1) {
+        routePolylineObj = L.polyline(latLngs, { color: "#2563EB", weight: 4, opacity: 0.85 }).addTo(mainMapObj);
+        mainMapObj.fitBounds(routePolylineObj.getBounds(), { padding: [35, 35] });
+      } else if (latLngs.length === 1) {
+        mainMapObj.setView(latLngs[0], 14);
+      }
+
+      if (adminMapShowClients) {
+        const zTarget = routeHistoryData.summary && routeHistoryData.summary.zone ? routeHistoryData.summary.zone : activeZone;
+        const zoneDocs = (!zTarget || zTarget === "ALL")
+          ? allDoctors
+          : allDoctors.filter(d => String(d.Zone || "").trim().toLowerCase() === String(zTarget).trim().toLowerCase());
+        zoneDocs.forEach(d => {
+          const lat = parseFloat(d.Lat), lng = parseFloat(d.Lng);
+          if (isNaN(lat) || isNaN(lng)) return;
+          const m = L.marker([lat, lng], { icon: registeredPinIcon }).addTo(mainMapObj).bindPopup(
+            `<span class="badge badge-navy" style="margin-bottom:4px;">Registered Client</span><br/><strong>${escHtml(d.LedgerName)}</strong><br/>Dr. ${escHtml(d.Dr_Name || "-")}`
+          );
+          mapMarkers.push(m);
+        });
+      }
+
+      const s = routeHistoryData.summary || {};
+      const gpsEvHtml = formatGpsEventsSummary(routeHistoryData.gpsEvents || []);
+      const infoBar = document.getElementById("routeHistoryInfoBar");
+      if (infoBar) {
+        infoBar.innerHTML = `
+          <div>
+            <strong>Date:</strong> ${escHtml(routeHistoryData.date)} &nbsp;|&nbsp;
+            <strong>Punch In:</strong> ${escHtml(s.punchIn || "-")} &nbsp;|&nbsp;
+            <strong>Punch Out:</strong> ${escHtml(s.punchOut || "-")} &nbsp;|&nbsp;
+            <strong>Total Distance:</strong> ${escHtml(Number(s.totalKm || 0).toFixed(1))} km &nbsp;|&nbsp;
+            <strong>GPS Points:</strong> ${pts.length}
+          </div>
+          ${gpsEvHtml ? `<div style="margin-top:6px;"><strong>GPS Status Log:</strong> ${gpsEvHtml}</div>` : ""}
+        `;
+        infoBar.classList.remove("hidden");
+      }
     }
 	const registeredPinIcon = L.divIcon({
   className: "custom-reg-pin",
@@ -5179,6 +5335,10 @@ const staffPinIcon = L.divIcon({
 
 	function plotAdminMap() {
       if (!mainMapObj) return;
+      if (routeHistoryActive) {
+        plotRouteHistoryOnMap();
+        return;
+      }
       mapMarkers.forEach(m => mainMapObj.removeLayer(m));
       mapMarkers = [];
       const bounds = [];
