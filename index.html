@@ -1113,6 +1113,19 @@
                 </div>
               </div>
             </div>
+	    <div class="kpi-card">
+              <div class="kpi-label">Today Prospective Calls</div>
+              <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
+                <div style="flex:1;border-right:1px solid var(--border);padding-right:10px;">
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;">FIELD STAFF</div>
+                  <div id="kpiProspIntField" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
+                </div>
+                <div style="flex:1;">
+                  <div style="font-size:11px;color:var(--muted);font-weight:600;">OFFICE STAFF</div>
+                  <div id="kpiProspIntOffice" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
+                </div>
+              </div>
+            </div>
             <div class="kpi-card teal">
               <div class="kpi-label">Today Orders &amp; Payments</div>
               <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
@@ -1143,7 +1156,7 @@
               </div>
              <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Staff</th><th>Status</th><th>Zone</th><th>In</th><th>Out</th></tr></thead>
+                  <thead><tr><th>Staff</th><th>Status</th><th>Working City</th><th>In</th><th>Out</th></tr></thead>
                   <tbody id="dashAttBody"></tbody>
                 </table>
               </div>
@@ -1161,7 +1174,7 @@
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Staff</th><th>Zone</th><th>No. of Calls</th><th>KM</th></tr></thead>
+                  <thead><tr><th>Staff</th><th>Working City</th><th>No. of Calls</th><th>KM</th></tr></thead>
                   <tbody id="dashCallsBody"></tbody>
                 </table>
               </div>
@@ -1734,15 +1747,18 @@
     </div>
   </div>
 
-	<!-- UNREGISTERED DOCTOR PROFILE MODAL -->
+<!-- UNREGISTERED DOCTOR PROFILE MODAL -->
   <div id="unregProfileModal" class="modal-bg hidden">
-    <div class="modal" style="max-width:520px;">
+    <div class="modal" style="max-width:560px;">
       <div class="card-header">
         <div>
           <span class="badge badge-warn" style="margin-bottom:4px;">Prospective Client</span>
           <h3 id="upName" style="margin:2px 0 0;color:var(--navy);font-size:17px;"></h3>
         </div>
-        <button class="btn-outline btn-sm" onclick="closeUnregProfile()">Close</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="upNewCallBtn" class="btn-primary btn-sm" style="margin-top:0;width:auto;" onclick="openProspectiveCallModal()">+ New Call</button>
+          <button class="btn-outline btn-sm" onclick="closeUnregProfile()">Close</button>
+        </div>
       </div>
 
       <div style="background:#F8FAFC;border:1px solid var(--border);border-radius:10px;padding:14px;font-size:13.5px;line-height:1.7;">
@@ -1752,12 +1768,17 @@
         <div><strong>State:</strong> <span id="upState"></span></div>
       </div>
 
-      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
         <button id="upAddCrmBtn" class="btn-teal btn-sm" onclick="openAddCrmFromUnreg()">+ Add to CRM</button>
         <a id="upDirBtn" class="btn-outline btn-sm btn-icon-wrap hidden" style="text-decoration:none;color:var(--navy);" href="#" target="_blank">
           <svg class="svg-icon" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
           Get Direction
         </a>
+      </div>
+
+      <div class="section-divider">
+        <strong style="font-size:13.5px;color:var(--navy);">Call / Visit History</strong>
+        <div id="upInteractions" style="margin-top:10px;max-height:220px;overflow-y:auto;"></div>
       </div>
     </div>
   </div>
@@ -2379,7 +2400,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbxs4DrEz6kltq6Hm2gqirTcJKS_jFzdlCt0wr5BRoMr6gZ3xt7U9cQWTijHgoxg4e7w/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxHJzSyjFMq2VmVH_fTKQ89cfQ6uGL9N8b7383uM7qI6P6WmTcpXKxXX0eiHZNKICpY/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -3715,9 +3736,11 @@ async function doLogin() {
       document.getElementById("kpiDoctors").textContent = allDoctors.length;
       document.getElementById("kpiLiveStaff").textContent = adminCache.stats.liveStaffCount ?? adminCache.attendance.length;
       document.getElementById("kpiTodayIntField").textContent = adminCache.stats.todayIntField ?? 0;
-document.getElementById("kpiTodayIntOffice").textContent = adminCache.stats.todayIntOffice ?? 0;
-document.getElementById("kpiTxnsField").textContent = adminCache.stats.txnsField ?? 0;
-document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffice ?? 0;
+      document.getElementById("kpiTodayIntOffice").textContent = adminCache.stats.todayIntOffice ?? 0;
+      document.getElementById("kpiProspIntField").textContent = adminCache.stats.todayProspField ?? 0;
+      document.getElementById("kpiProspIntOffice").textContent = adminCache.stats.todayProspOffice ?? 0;
+      document.getElementById("kpiTxnsField").textContent = adminCache.stats.txnsField ?? 0;
+      document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffice ?? 0;
 
 
       const counts = { North: 0, South: 0, Central: 0, Western: 0 };
@@ -3774,6 +3797,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
         let inVal = "-";
         let outVal = "-";
         let zoneVal = u.zone;
+	let workCityVal = a ? (String(a.Work_City || "").trim() || "-") : "-";
 
         if (a) {
           zoneVal = a.Zone || zoneVal;
@@ -3796,7 +3820,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
             outVal = pOut;
           }
         }
-        return { name: u.name, status, badgeCls, order, zone: zoneVal, inVal, outVal };
+        return { name: u.name, status, badgeCls, order, workCity: workCityVal, inVal, outVal };
       }).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 
       document.getElementById("dashAttBody").innerHTML = dashAttRows.length
@@ -3804,7 +3828,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
             <tr>
               <td><strong>${escHtml(r.name)}</strong></td>
               <td><span class="badge ${r.badgeCls}">${escHtml(r.status)}</span></td>
-              <td>${escHtml(r.zone)}</td>
+              <td>${escHtml(r.workCity)}</td>
               <td>${escHtml(r.inVal)}</td>
               <td>${escHtml(r.outVal)}</td>
             </tr>
@@ -3818,7 +3842,7 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           ? callsList.map(c => `
               <tr>
                 <td><strong>${escHtml(c.Staff_Name)}</strong></td>
-                <td><span class="badge badge-navy">${escHtml(c.Zone || "-")}</span></td>
+                <td><span class="badge badge-navy">${escHtml(c.Work_City || "-")}</span></td>
                 <td><span class="badge badge-teal">${escHtml(c.Calls)}</span></td>
                 <td><strong>${escHtml(Number(c.KM || 0).toFixed(1))} km</strong></td>
               </tr>
@@ -4155,7 +4179,9 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
       if (doc) openProfile(doc);
     }
 
-    async function openProfile(doc) {
+    let isProspectiveCallMode = false;
+ async function openProfile(doc) {
+   isProspectiveCallMode = false;
       selectedDoc = doc;
       selectedDocInts = [];
       selectedDocTxns = [];
@@ -4436,8 +4462,11 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
       btn.disabled = true;
       btn.textContent = "Saving...";
 
-      const finalNote = (!isNotMet && txnType === "No Order / No Payment")
-        ? `${notes} [No Order / No Payment]` : notes;
+      let finalNote = (!isNotMet && txnType === "No Order / No Payment")
+     ? `${notes} [No Order / No Payment]` : notes;
+   if (isProspectiveCallMode) {
+     finalNote = `[Prospective] ${finalNote}`;
+   }
       const nowIst = formatNowIST();
       const baseTs = Date.now();
 
@@ -4600,8 +4629,12 @@ document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffi
           }
           closeActivityReportModal();
           showToast("Report saved successfully.");
-          await openProfile(selectedDoc);
-          openProfileTab("pTabActivity", document.querySelectorAll(".modal-tab")[1]);
+          if (isProspectiveCallMode && selectedUnregDoc) {
+         openUnregProfile(selectedUnregDoc._uIdx);
+       } else {
+         await openProfile(selectedDoc);
+         openProfileTab("pTabActivity", document.querySelectorAll(".modal-tab")[1]);
+       }
         } else {
           showToast((res && res.message) || "Failed to save report.", true);
         }
@@ -6430,35 +6463,78 @@ let dcrSummaryCache = [];
       `).join("");
     }
 
-    function openUnregProfile(idx) {
-      const u = unregisteredDoctors[idx];
-      if (!u) return;
-      selectedUnregDoc = u;
+    async function openUnregProfile(idx) {
+   const u = unregisteredDoctors[idx];
+   if (!u) return;
+   selectedUnregDoc = u;
 
-      document.getElementById("upName").textContent = u.Name || "-";
-      document.getElementById("upClinic").textContent = u.Name || "-";
-      document.getElementById("upPhone").textContent = u.Phones || "-";
-      document.getElementById("upAddress").textContent = u.Fulladdress || "-";
-      document.getElementById("upState").textContent = u["State Name"] || "-";
+   document.getElementById("upName").textContent = u.Name || "-";
+   document.getElementById("upClinic").textContent = u.Name || "-";
+   document.getElementById("upPhone").textContent = u.Phones || "-";
+   document.getElementById("upAddress").textContent = u.Fulladdress || "-";
+   document.getElementById("upState").textContent = u["State Name"] || "-";
 
-      const isField = (currentUser && currentUser.role === "Field Staff");
-      const isOffice = (currentUser && currentUser.role === "Office Staff");
+   const isField = (currentUser && currentUser.role === "Field Staff");
+   const isOffice = (currentUser && currentUser.role === "Office Staff");
 
-      // Get Direction sirf Field Staff ko show hoga
-      const dirBtn = document.getElementById("upDirBtn");
-      if (isField) {
-        const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
-        const dirUrl = u["Google Maps URL"] || (!isNaN(lat) && !isNaN(lng) ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : "");
-        dirBtn.href = dirUrl || "#";
-        dirBtn.classList.toggle("hidden", !dirUrl);
-      } else {
-        dirBtn.classList.add("hidden");
-      }
+   const dirBtn = document.getElementById("upDirBtn");
+   if (isField) {
+     const lat = parseFloat(u.Latitude), lng = parseFloat(u.Longitude);
+     const dirUrl = u["Google Maps URL"] || (!isNaN(lat) && !isNaN(lng) ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : "");
+     dirBtn.href = dirUrl || "#";
+     dirBtn.classList.toggle("hidden", !dirUrl);
+   } else {
+     dirBtn.classList.add("hidden");
+   }
 
-      // Add to CRM button Field Staff & Office Staff ko show hoga
-      document.getElementById("upAddCrmBtn").classList.toggle("hidden", !(isField || isOffice));
-      document.getElementById("unregProfileModal").classList.remove("hidden");
-    }
+   document.getElementById("upAddCrmBtn").classList.toggle("hidden", !(isField || isOffice));
+   document.getElementById("unregProfileModal").classList.remove("hidden");
+
+   const intBox = document.getElementById("upInteractions");
+   if (intBox) {
+     intBox.innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:10px 0;">Loading call history...</div>';
+     try {
+       const res = await apiCall({
+         action: "getDoctorDetails",
+         ledgerName: u.Name,
+         zone: u.Zone || activeZone,
+         role: currentUser.role
+       });
+       const ints = res.interactions || [];
+       intBox.innerHTML = ints.length ? ints.map(i => `
+         <div class="timeline-item">
+           <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">
+             <strong>${escHtml(i.Date_Time)}</strong> &bull; ${escHtml(i.Staff_Name)}
+             <span class="badge ${String(i.Staff_Type).includes('Field') ? 'badge-teal' : 'badge-navy'}">${escHtml(i.Staff_Type)}</span>
+           </div>
+           <div style="font-size:13px;">${escHtml(i.Notes)}</div>
+         </div>
+       `).join("") : '<div style="font-size:12.5px;color:var(--muted);padding:10px 0;">No calls or visits logged yet.</div>';
+     } catch (e) {
+       intBox.innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:10px 0;">Unable to load history.</div>';
+     }
+   }
+ }
+
+ function openProspectiveCallModal() {
+   if (!selectedUnregDoc) return;
+   isProspectiveCallMode = true;
+   selectedDoc = {
+     LedgerName: selectedUnregDoc.Name || "-",
+     Dr_Name: selectedUnregDoc.Name || "-",
+     Zone: selectedUnregDoc.Zone || activeZone
+   };
+
+   const isOffice = (currentUser.role === "Office Staff");
+   const isField = (currentUser.role === "Field Staff");
+   document.getElementById("interactionHeading").textContent = isField ? "Prospective Visit Report" : "Log Prospective Call";
+   document.getElementById("interactionBtn").textContent = isField ? "Submit Visit Report" : "Submit Call Log";
+   document.getElementById("callMode").classList.toggle("hidden", !isOffice);
+   document.getElementById("metWith").classList.toggle("hidden", !isField);
+
+   closeUnregProfile();
+   openActivityReportModal();
+ }
 
     function closeUnregProfile() {
       document.getElementById("unregProfileModal").classList.add("hidden");
