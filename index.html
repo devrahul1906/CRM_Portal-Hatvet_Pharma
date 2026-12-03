@@ -114,7 +114,7 @@
       border: 2.5px solid #0284C7;
       display: inline-block;
     }
-    .logo-box img { width: 255px; max-width: 100%; height: auto; display: block; border-radius: 10px; }
+    .logo-box img { width: 200px; max-width: 100%; height: auto; display: block; border-radius: 10px; }
     .login-left h1 {
       margin: 0;
       font-size: 32px;
@@ -1112,20 +1112,7 @@
                   <div id="kpiTodayIntOffice" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
                 </div>
               </div>
-            </div>
-	    <div class="kpi-card">
-              <div class="kpi-label">Today Prospective Calls</div>
-              <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
-                <div style="flex:1;border-right:1px solid var(--border);padding-right:10px;">
-                  <div style="font-size:11px;color:var(--muted);font-weight:600;">FIELD STAFF</div>
-                  <div id="kpiProspIntField" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
-                </div>
-                <div style="flex:1;">
-                  <div style="font-size:11px;color:var(--muted);font-weight:600;">OFFICE STAFF</div>
-                  <div id="kpiProspIntOffice" class="kpi-value" style="font-size:24px;margin:2px 0;">--</div>
-                </div>
-              </div>
-            </div>
+            </div>	  
             <div class="kpi-card teal">
               <div class="kpi-label">Today Orders &amp; Payments</div>
               <div style="display:flex;gap:14px;margin-top:8px;align-items:center;">
@@ -3737,8 +3724,6 @@ async function doLogin() {
       document.getElementById("kpiLiveStaff").textContent = adminCache.stats.liveStaffCount ?? adminCache.attendance.length;
       document.getElementById("kpiTodayIntField").textContent = adminCache.stats.todayIntField ?? 0;
       document.getElementById("kpiTodayIntOffice").textContent = adminCache.stats.todayIntOffice ?? 0;
-      document.getElementById("kpiProspIntField").textContent = adminCache.stats.todayProspField ?? 0;
-      document.getElementById("kpiProspIntOffice").textContent = adminCache.stats.todayProspOffice ?? 0;
       document.getElementById("kpiTxnsField").textContent = adminCache.stats.txnsField ?? 0;
       document.getElementById("kpiTxnsOffice").textContent = adminCache.stats.txnsOffice ?? 0;
 
