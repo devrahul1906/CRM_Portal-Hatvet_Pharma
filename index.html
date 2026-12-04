@@ -1673,6 +1673,103 @@
             </div>
           </div>
         </section>
+	<!-- MODULE 9: TOUR PLAN (MY TP / ADMIN TOUR PLAN) -->
+        <section id="modTourPlan" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 id="tpMainTitle" class="card-title">My Tour Plan (TP)</h3>
+                <div id="tpMainSub" style="font-size:12px;color:var(--muted);margin-top:2px;">Manage upcoming tour cities &amp; view last 30 days travel history.</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="tpStaffSelect" class="map-staff-select hidden" onchange="loadTourPlanData()">
+                  <option value="">-- Select Field Staff --</option>
+                </select>
+                <button class="btn-outline btn-sm" onclick="loadTourPlanData()">Refresh</button>
+                <button id="tpAddToggleBtn" class="btn-teal btn-sm hidden" onclick="toggleTpAddBox(true)">+ Add Upcoming TP</button>
+              </div>
+            </div>
+
+            <!-- FIELD STAFF: ADD UPCOMING TOUR PLAN FORM -->
+            <div id="tpAddBox" class="hidden" style="background:#F8FAFC;padding:14px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
+              <strong style="font-size:13.5px;color:var(--navy);">Add Upcoming Tour Plan</strong>
+              <div class="form-grid">
+                <div>
+                  <label>Tour Date <span class="req">*</span></label>
+                  <input type="date" id="tpDateInput" />
+                </div>
+                <div>
+                  <label>Planned City <span class="req">*</span></label>
+                  <input type="text" id="tpCityInput" list="tpCityDatalist" placeholder="Type or select city..." />
+                  <datalist id="tpCityDatalist"></datalist>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>Mode of Travel <span class="req">*</span></label>
+                  <select id="tpTravelInput">
+                    <option value="">-- Select Mode of Travel --</option>
+                    <option value="Bike (Personal)">Bike (Personal)</option>
+                    <option value="Car (Personal)">Car (Personal)</option>
+                    <option value="Public Transport">Public Transport</option>
+                    <option value="App-Based Cab Service (Ola/Uber)">App-Based Cab Service (Ola/Uber)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Remarks / Purpose <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
+                  <input type="text" id="tpRemarksInput" placeholder="e.g. Clinic visits / Follow-ups" />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button id="saveTpBtn" class="btn-teal btn-sm" onclick="saveNewTourPlan()">Save Tour Plan</button>
+                <button class="btn-outline btn-sm" onclick="toggleTpAddBox(false)">Cancel</button>
+              </div>
+            </div>
+
+            <!-- UPCOMING TOUR PLAN TABLE -->
+            <h4 style="margin:6px 0 10px;color:var(--navy);font-size:14px;">Upcoming Tour Plan</h4>
+            <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;margin-bottom:18px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Planned City</th>
+                    <th>Travel Mode</th>
+                    <th>Remarks</th>
+                    <th id="tpUpcomingActionTh" class="hidden">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="tpUpcomingBody">
+                  <tr><td colspan="5" style="text-align:center;color:var(--muted);">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- PREVIOUS 1 MONTH TRAVEL HISTORY -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <h4 style="margin:0;color:var(--navy);font-size:14px;">Previous 1 Month Travel History</h4>
+              <div id="tpHistorySummary" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+            </div>
+            <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Work City</th>
+                    <th>Travel Mode</th>
+                    <th>Total KM</th>
+                    <th>Punch In</th>
+                    <th>Punch Out</th>
+                    <th>Hrs</th>
+                  </tr>
+                </thead>
+                <tbody id="tpHistoryBody">
+                  <tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 	</main>
       <footer class="app-footer">
         &copy; 2026 Hatvet Pharma Pvt. Ltd. | Developed &amp; Maintained by Sharma R.
@@ -2401,7 +2498,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbxHJzSyjFMq2VmVH_fTKQ89cfQ6uGL9N8b7383uM7qI6P6WmTcpXKxXX0eiHZNKICpY/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyoo5u4GZ7slKduEW_65PGCnAn6zalyir_Vjvq9e5MMOrCMXZTQGJ_Oxo9tTOLfPu4X/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2691,6 +2788,7 @@ async function doLogin() {
           { id: "modClosedLedgers", label: "Closed Ledgers", icon: SVG.archive },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
           { id: "modAttendance", label: "Attendance", icon: SVG.clock },
+	  { id: "modTourPlan", label: "Tour Plan", icon: SVG.mapPin },
           { id: "modInteractions", label: "Interactions", icon: SVG.phone },
           { id: "modOrders", label: "Orders & Payments", icon: SVG.card },
           { id: "modReports", label: "Reports", icon: SVG.chart },
@@ -2707,6 +2805,7 @@ async function doLogin() {
         document.getElementById("mapCardTitle").textContent = "Nearby Doctors Map";
         navItems.push(
           { id: "modFieldHome", label: "Home", icon: SVG.dashboard },
+	  { id: "modTourPlan", label: "My TP", icon: SVG.mapPin },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
           { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
@@ -2717,6 +2816,7 @@ async function doLogin() {
         navItems.push(
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
+	  { id: "modTourPlan", label: "Tour Plan", icon: SVG.mapPin },
           { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
           { id: "modTodo", label: "To Do", icon: SVG.checkSquare },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus },
@@ -2739,6 +2839,7 @@ async function doLogin() {
 
       const shortLabels = {
 	modFieldHome: "Home",
+	modTourPlan: "My TP",
         modDashboard: "Home",
         modLiveMap: "Map",
         modDoctors: "Clients",
@@ -2823,11 +2924,12 @@ async function doLogin() {
       modInteractions: "Call & Visit Reports",
       modOrders: "Orders & Payments",
       modReports: "Reports & Analytics",
-      modSettings: "User & Access Management"
+      modSettings: "User & Access Management",
+      modTourPlan: "Tour Plan"
     };
 
    function openModule(modId) {
-      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN" && modId !== "modFieldHome") {
+      if (currentUser && currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN" && modId !== "modFieldHome" && modId !== "modTourPlan") {
         const msg = fieldDutyStatus === "PUNCHED_OUT" || fieldDutyStatus === "RE_PUNCH_PENDING"
           ? "You have already punched out for today. Admin approval is required to regain access."
           : "Please punch in first to access this section.";
@@ -2863,6 +2965,7 @@ async function doLogin() {
         if (currentUser.role === "Admin") loadRePunchRequests();
       }
       if (modId === "modClosedLedgers") loadClosedLedgers();
+      if (modId === "modTourPlan") initTourPlanModule();
       if (modId === "modLiveMap") {
         if (currentUser.role === "Field Staff" && fieldDutyStatus !== "PUNCHED_IN") {
           return;
@@ -5214,7 +5317,7 @@ function applyFieldDutyState(status, info = {}) {
   // Lock/Unlock sidebar & bottom nav tabs (Home hamesha unlocked rahega)
   document.querySelectorAll(".side-item, .bottom-nav-item").forEach(el => {
     const mod = el.getAttribute("data-mod");
-    if (mod && mod !== "modFieldHome") {
+    if (mod && mod !== "modFieldHome" && mod !== "modTourPlan") {
       el.classList.toggle("nav-locked", !isPunchedInToday);
     }
   });
@@ -5250,7 +5353,7 @@ function applyFieldDutyState(status, info = {}) {
     if (lockCard) lockCard.classList.remove("hidden");
 
     // Force back to Home if currently on another tab
-    if (document.getElementById("modFieldHome").classList.contains("hidden")) {
+    if (document.getElementById("modFieldHome").classList.contains("hidden") && document.getElementById("modTourPlan").classList.contains("hidden")) {
       openModule("modFieldHome");
     }
 
@@ -6552,6 +6655,190 @@ let dcrSummaryCache = [];
       document.getElementById("newDrMobile").value = mobMatch ? mobMatch[0] : (u.Phones || "");
       document.getElementById("newDrAddress").value = u.Fulladdress || "";
       document.getElementById("newDrState").value = u["State Name"] || "";
+    }
+
+	// ================= TOUR PLAN (MY TP & ADMIN VIEW) =================
+    function initTourPlanModule() {
+      const isField = (currentUser && currentUser.role === "Field Staff");
+      document.getElementById("tpMainTitle").textContent = isField ? "My Tour Plan (TP)" : "Field Staff Tour Plan";
+      document.getElementById("tpMainSub").textContent = isField
+        ? "Add your upcoming tour cities & review your last 30 days travel history."
+        : "Select a Field Staff member to view their upcoming Tour Plan & previous 1 month travel history.";
+      document.getElementById("pageTitle").textContent = isField ? "My TP" : "Tour Plan";
+
+      document.getElementById("tpAddToggleBtn").classList.toggle("hidden", !isField);
+      document.getElementById("tpStaffSelect").classList.toggle("hidden", isField);
+      document.getElementById("tpUpcomingActionTh").classList.toggle("hidden", !isField);
+      toggleTpAddBox(false);
+
+      // Populate city suggestions for Field Staff
+      const dl = document.getElementById("tpCityDatalist");
+      if (dl && !dl.options.length && Array.isArray(INDIA_CITIES)) {
+        dl.innerHTML = INDIA_CITIES.map(c => `<option value="${escHtml(c)}"></option>`).join("");
+      }
+
+      if (!isField) {
+        populateTpStaffDropdown();
+      }
+      loadTourPlanData();
+    }
+
+    function populateTpStaffDropdown() {
+      const sel = document.getElementById("tpStaffSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      const zNorm = String(activeZone || "").trim().toLowerCase();
+
+      const names = [...new Set(
+        (adminCache.users || [])
+          .filter(u => {
+            if (String(u.Role || "").trim().toLowerCase() !== "field staff") return false;
+            if (activeZone === "ALL") return true;
+            const allowed = String(u.Allowed_Zones || "").toLowerCase().split(",").map(s => s.trim());
+            return allowed.includes("all") || allowed.includes(zNorm);
+          })
+          .map(u => String(u.Name || "").trim())
+          .filter(Boolean)
+      )].sort();
+
+      sel.innerHTML = `<option value="">-- Select Field Staff --</option>` +
+        names.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+      if (prev && names.includes(prev)) {
+        sel.value = prev;
+      } else if (names.length === 1) {
+        sel.value = names[0];
+      }
+    }
+
+    function toggleTpAddBox(show) {
+      const box = document.getElementById("tpAddBox");
+      if (!box) return;
+      box.classList.toggle("hidden", !show);
+      if (show) {
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        document.getElementById("tpDateInput").value = tomorrow;
+        document.getElementById("tpCityInput").value = "";
+        document.getElementById("tpTravelInput").value = "";
+        document.getElementById("tpRemarksInput").value = "";
+      }
+    }
+
+    async function loadTourPlanData() {
+      const isField = (currentUser && currentUser.role === "Field Staff");
+      const staffName = isField ? currentUser.name : (document.getElementById("tpStaffSelect").value || "");
+      const upBody = document.getElementById("tpUpcomingBody");
+      const histBody = document.getElementById("tpHistoryBody");
+      const sumEl = document.getElementById("tpHistorySummary");
+      const upCols = isField ? 5 : 4;
+
+      if (!staffName) {
+        upBody.innerHTML = `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);padding:18px;">Please select a Field Staff from the dropdown above.</td></tr>`;
+        histBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">Select a Field Staff to view their last 30 days travel history.</td></tr>';
+        if (sumEl) sumEl.innerHTML = "";
+        return;
+      }
+
+      upBody.innerHTML = `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);">Loading upcoming tour plan...</td></tr>`;
+      histBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading last 30 days travel history...</td></tr>';
+
+      try {
+        const res = await apiCall({ action: "getTourPlanData", staffName });
+        if (!res || res.status !== "success") {
+          showToast((res && res.message) || "Failed to load Tour Plan.", true);
+          return;
+        }
+
+        const upcoming = res.upcoming || [];
+        const history = res.history || [];
+
+        upBody.innerHTML = upcoming.length
+          ? upcoming.map(t => `
+              <tr>
+                <td style="white-space:nowrap;"><strong>${escHtml(t.Date)}</strong></td>
+                <td><span class="badge badge-navy">${escHtml(t.Planned_City)}</span></td>
+                <td>${escHtml(t.Travel_Mode)}</td>
+                <td>${escHtml(t.Remarks || "-")}</td>
+                ${isField ? `<td><button class="btn-danger btn-sm" onclick="deleteTourPlanItem('${escHtml(t.TP_ID)}')">Remove</button></td>` : ""}
+              </tr>
+            `).join("")
+          : `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);padding:16px;">No upcoming tour plan added yet.</td></tr>`;
+
+        const totalKm = history.reduce((acc, r) => acc + (parseFloat(r.Total_KM) || 0), 0);
+        if (sumEl) {
+          sumEl.innerHTML = `
+            <span class="badge badge-navy" style="padding:5px 10px;">Days Worked: ${history.length}</span>
+            <span class="badge badge-teal" style="padding:5px 10px;">Total Distance: ${totalKm.toFixed(1)} km</span>
+          `;
+        }
+
+        histBody.innerHTML = history.length
+          ? history.map(h => `
+              <tr>
+                <td style="white-space:nowrap;"><strong>${escHtml(h.Date)}</strong></td>
+                <td><span class="badge badge-navy">${escHtml(h.Work_City || "-")}</span></td>
+                <td>${escHtml(h.Travel_Mode || "-")}</td>
+                <td><strong>${escHtml(Number(h.Total_KM || 0).toFixed(1))} km</strong></td>
+                <td>${escHtml(h.Punch_In || "-")}</td>
+                <td>${escHtml(h.Punch_Out || "-")}</td>
+                <td style="white-space:nowrap;">${escHtml(h.Total_Hrs || "-")}</td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">No travel history found in the last 30 days.</td></tr>';
+      } catch (e) {
+        showToast("Unable to load Tour Plan data.", true);
+      }
+    }
+
+    async function saveNewTourPlan() {
+      const tourDate = document.getElementById("tpDateInput").value;
+      const plannedCity = document.getElementById("tpCityInput").value.trim();
+      const travelMode = document.getElementById("tpTravelInput").value;
+      const remarks = document.getElementById("tpRemarksInput").value.trim();
+
+      if (!tourDate || !plannedCity || !travelMode) {
+        return showToast("Date, Planned City, and Travel Mode are mandatory.", true);
+      }
+
+      const btn = document.getElementById("saveTpBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        const res = await apiCall({
+          action: "saveTourPlan",
+          zone: activeZone,
+          tourDate,
+          plannedCity,
+          travelMode,
+          remarks
+        });
+        if (res && res.status === "success") {
+          toggleTpAddBox(false);
+          showToast(res.message);
+          loadTourPlanData();
+        } else {
+          showToast((res && res.message) || "Failed to save Tour Plan.", true);
+        }
+      } catch (e) {
+        showToast("Server error saving Tour Plan.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Save Tour Plan";
+    }
+
+    async function deleteTourPlanItem(tpId) {
+      const ok = await showConfirm("Remove Tour Plan", "Are you sure you want to remove this upcoming tour plan?", "Remove", true);
+      if (!ok) return;
+      try {
+        const res = await apiCall({ action: "deleteTourPlan", tpId });
+        if (res && res.status === "success") {
+          showToast(res.message);
+          loadTourPlanData();
+        } else {
+          showToast((res && res.message) || "Failed to remove.", true);
+        }
+      } catch (e) {
+        showToast("Server error removing Tour Plan.", true);
+      }
     }
 
     function restoreSavedSession() {
