@@ -2548,6 +2548,8 @@
       clipboard: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>',
       archive: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
       mapPin: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      tourPlan: '<svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+      prospective: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
       clock: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
       phone: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
       card: '<svg class="svg-icon" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>',
@@ -2820,12 +2822,12 @@ async function doLogin() {
         navItems.push(
           { id: "modDashboard", label: "Dashboard", icon: SVG.dashboard },
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
-          { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modUnregistered", label: "Prospective Client", icon: SVG.prospective },
           { id: "modPendingApproval", label: "Approvals", icon: SVG.clipboard },
           { id: "modClosedLedgers", label: "Closed Ledgers", icon: SVG.archive },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
           { id: "modAttendance", label: "Attendance", icon: SVG.clock },
-	  { id: "modTourPlan", label: "Tour Plan", icon: SVG.mapPin },
+          { id: "modTourPlan", label: "Tour Plan", icon: SVG.tourPlan },
           { id: "modInteractions", label: "Interactions", icon: SVG.phone },
           { id: "modOrders", label: "Orders & Payments", icon: SVG.card },
           { id: "modReports", label: "Reports", icon: SVG.chart },
@@ -2837,24 +2839,24 @@ async function doLogin() {
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
           { id: "modPendingApproval", label: "Approvals", icon: SVG.clipboard }
         );
-		} else if (isField) {
+      } else if (isField) {
         zSel.classList.add("hidden");
         document.getElementById("mapCardTitle").textContent = "Nearby Doctors Map";
         navItems.push(
           { id: "modFieldHome", label: "Home", icon: SVG.dashboard },
-	  { id: "modTourPlan", label: "My TP", icon: SVG.mapPin },
+          { id: "modTourPlan", label: "My TP", icon: SVG.tourPlan },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
-          { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modUnregistered", label: "Prospective Client", icon: SVG.prospective },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus }
         );
-     } else {
+      } else {
         zSel.classList.add("hidden");
         navItems.push(
           { id: "modDoctors", label: "Registered Client", icon: SVG.doctors },
           { id: "modLiveMap", label: "Live Tracking", icon: SVG.mapPin },
-	  { id: "modTourPlan", label: "Tour Plan", icon: SVG.mapPin },
-          { id: "modUnregistered", label: "Prospective Client", icon: SVG.mapPin },
+          { id: "modTourPlan", label: "Tour Plan", icon: SVG.tourPlan },
+          { id: "modUnregistered", label: "Prospective Client", icon: SVG.prospective },
           { id: "modTodo", label: "To Do", icon: SVG.checkSquare },
           { id: "modAddDoctor", label: "Add New Doctor", icon: SVG.userPlus },
           { id: "modPendingApproval", label: "Approvals", icon: SVG.clipboard },
@@ -6822,7 +6824,7 @@ let dcrSummaryCache = [];
                 </tr>
               `;
             }).join("")
-          : `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);padding:16px;">${isField ? "No upcoming tour plan added yet." : "No Manager-approved upcoming tour plan found."}</td></tr>`;
+          : `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);padding:16px;">${isField ? "No upcoming tour plan added yet." : "No approved upcoming tour plan found."}</td></tr>`;
 
         const totalKm = history.reduce((acc, r) => acc + (parseFloat(r.Total_KM) || 0), 0);
         if (sumEl) {
