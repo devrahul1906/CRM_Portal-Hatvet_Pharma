@@ -1331,6 +1331,11 @@
               <div id="kpiAppRePunch" class="kpi-value">0</div>
               <div class="kpi-sub">Same-day re-entry requests</div>
             </div>
+	    <div id="kpiCardTourPlan" class="kpi-card teal clickable hidden" onclick="openApprovalSection('tourPlan')">
+           <div class="kpi-label">Tour Plan Approvals</div>
+           <div id="kpiAppTourPlan" class="kpi-value">0</div>
+           <div class="kpi-sub">Click to review &amp; approve TP</div>
+         </div>
           </div>
 
           <div id="newDocApprovalCard" class="card hidden">
@@ -1405,6 +1410,25 @@
               <table>
                 <thead><tr><th>Requested At</th><th>Zone</th><th>Staff Name</th><th>Reason</th><th>Action</th></tr></thead>
                 <tbody id="rePunchReqBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="tourPlanApprovalCard" class="card hidden">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" style="color:var(--navy);">Pending Tour Plan Approvals</h3>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Review, edit Date/City if needed, and approve Field Staff Tour Plans.</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline btn-sm" onclick="loadPendingTourPlans()">Refresh</button>
+                <button class="btn-outline btn-sm" onclick="openApprovalSection('')">Close</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Submitted On</th><th>Zone</th><th>Staff Name</th><th>Tour Date</th><th>Planned City</th><th>Remarks</th><th>Action</th></tr></thead>
+                <tbody id="tpReqBody"></tbody>
               </table>
             </div>
           </div>
@@ -1692,7 +1716,7 @@
 
             <!-- FIELD STAFF: ADD UPCOMING TOUR PLAN FORM -->
             <div id="tpAddBox" class="hidden" style="background:#F8FAFC;padding:14px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
-              <strong style="font-size:13.5px;color:var(--navy);">Add Upcoming Tour Plan</strong>
+              <strong style="font-size:13.5px;color:var(--navy);">Add Upcoming Tour Plan (Sent to Manager for Approval)</strong>
               <div class="form-grid">
                 <div>
                   <label>Tour Date <span class="req">*</span></label>
@@ -1704,24 +1728,10 @@
                   <datalist id="tpCityDatalist"></datalist>
                 </div>
               </div>
-              <div class="form-grid">
-                <div>
-                  <label>Mode of Travel <span class="req">*</span></label>
-                  <select id="tpTravelInput">
-                    <option value="">-- Select Mode of Travel --</option>
-                    <option value="Bike (Personal)">Bike (Personal)</option>
-                    <option value="Car (Personal)">Car (Personal)</option>
-                    <option value="Public Transport">Public Transport</option>
-                    <option value="App-Based Cab Service (Ola/Uber)">App-Based Cab Service (Ola/Uber)</option>
-                  </select>
-                </div>
-                <div>
-                  <label>Remarks / Purpose <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
-                  <input type="text" id="tpRemarksInput" placeholder="e.g. Clinic visits / Follow-ups" />
-                </div>
-              </div>
+              <label>Remarks / Purpose <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
+              <input type="text" id="tpRemarksInput" placeholder="e.g. Clinic visits / Follow-ups" />
               <div style="display:flex;gap:8px;margin-top:12px;">
-                <button id="saveTpBtn" class="btn-teal btn-sm" onclick="saveNewTourPlan()">Save Tour Plan</button>
+                <button id="saveTpBtn" class="btn-teal btn-sm" onclick="saveNewTourPlan()">Submit for Approval</button>
                 <button class="btn-outline btn-sm" onclick="toggleTpAddBox(false)">Cancel</button>
               </div>
             </div>
@@ -1734,8 +1744,8 @@
                   <tr>
                     <th>Date</th>
                     <th>Planned City</th>
-                    <th>Travel Mode</th>
                     <th>Remarks</th>
+                    <th>Status</th>
                     <th id="tpUpcomingActionTh" class="hidden">Action</th>
                   </tr>
                 </thead>
@@ -2082,6 +2092,33 @@
       <div style="display:flex;gap:8px;margin-top:14px;">
         <button id="submitRePunchBtn" class="btn-teal btn-sm" onclick="submitRePunchRequest()">Send Request to Admin</button>
         <button class="btn-outline btn-sm" onclick="closeRePunchModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+	<!-- REVIEW & APPROVE TOUR PLAN MODAL (MANAGER / ADMIN) -->
+  <div id="approveTpModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:460px;">
+      <div class="card-header">
+        <h3 class="card-title">Review &amp; Approve Tour Plan</h3>
+        <button class="btn-outline btn-sm" onclick="closeApproveTpModal()">Close</button>
+      </div>
+      <div id="appTpMeta" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+      <p style="font-size:12px;color:var(--navy);background:#EFF6FF;padding:8px 10px;border-radius:8px;margin-top:0;">
+        You can approve as submitted or edit the <strong>Tour Date</strong> / <strong>Planned City</strong> before approving.
+      </p>
+      <label>Tour Date <span class="req">*</span></label>
+      <input type="date" id="appTpDate" />
+
+      <label>Planned City <span class="req">*</span></label>
+      <input type="text" id="appTpCity" list="tpCityDatalist" placeholder="Type or select city..." />
+
+      <label>Remarks / Purpose</label>
+      <input type="text" id="appTpRemarks" placeholder="Optional remarks" />
+
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+        <button id="confirmApproveTpBtn" class="btn-teal" style="flex:1;" onclick="confirmApproveTourPlan()">Approve Tour Plan</button>
+        <button id="confirmRejectTpBtn" class="btn-danger" onclick="confirmRejectTourPlan()">Reject</button>
       </div>
     </div>
   </div>
@@ -2498,7 +2535,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbyoo5u4GZ7slKduEW_65PGCnAn6zalyir_Vjvq9e5MMOrCMXZTQGJ_Oxo9tTOLfPu4X/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbwuqXYryvyFELJffiymDAOUf1Vv1rQdAG40H97LUERMsCZUggUYIKv8D2kjf1VBz-ru/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2865,7 +2902,7 @@ async function doLogin() {
         </button>
       `).join("") + moreBtnHtml;
 
-      approvalCounts = { newDoc: 0, closeLedger: 0, gps: 0, rePunch: 0 };
+      approvalCounts = { newDoc: 0, closeLedger: 0, gps: 0, rePunch: 0, tourPlan: 0 };
       activeApprovalPanel = "";
       syncApprovalKpiVisibility();
       updateApprovalBadges();
@@ -2886,6 +2923,7 @@ async function doLogin() {
         loadPendingDoctors("approval");
         loadCloseLedgerRequests();
         loadPendingGPS();
+	loadPendingTourPlans();
         if (currentUser.role === "Admin") loadRePunchRequests();
       } else if (isBilling) {
         loadDoctors();
@@ -2961,6 +2999,7 @@ async function doLogin() {
         if (currentUser.role === "Manager" || currentUser.role === "Admin") {
           loadCloseLedgerRequests();
           loadPendingGPS();
+	  loadPendingTourPlans();
         }
         if (currentUser.role === "Admin") loadRePunchRequests();
       }
@@ -2994,6 +3033,7 @@ async function doLogin() {
       if (currentUser.role === "Manager" || currentUser.role === "Admin") {
         loadCloseLedgerRequests();
         loadPendingGPS();
+	loadPendingTourPlans();
       }
       if (currentUser.role === "Admin") loadRePunchRequests();
     }
@@ -3228,8 +3268,7 @@ async function doLogin() {
       btn.textContent = "Submit for Approval";
     }
 
-    let approvalCounts = { newDoc: 0, closeLedger: 0, gps: 0, rePunch: 0 };
-    let activeApprovalPanel = "";
+	let approvalCounts = { newDoc: 0, closeLedger: 0, gps: 0, rePunch: 0, tourPlan: 0 };    let activeApprovalPanel = "";
 
     function syncApprovalKpiVisibility() {
       const role = currentUser ? currentUser.role : "";
@@ -3238,30 +3277,34 @@ async function doLogin() {
       const elClose = document.getElementById("kpiCardCloseLedger");
       const elGps = document.getElementById("kpiCardGps");
       const elRePunch = document.getElementById("kpiCardRePunch");
+      const elTp = document.getElementById("kpiCardTourPlan");
+      if (elTp) elTp.classList.toggle("hidden", !isMgr);
       if (elClose) elClose.classList.toggle("hidden", !isMgr);
       if (elGps) elGps.classList.toggle("hidden", !isMgr);
       if (elRePunch) elRePunch.classList.toggle("hidden", !isStrictAdmin);
     }
 
     function updateApprovalBadges() {
-      const nDoc = Number(approvalCounts.newDoc) || 0;
-      const nClose = Number(approvalCounts.closeLedger) || 0;
-      const nGps = Number(approvalCounts.gps) || 0;
-      const nRe = Number(approvalCounts.rePunch) || 0;
+   const nDoc = Number(approvalCounts.newDoc) || 0;
+   const nClose = Number(approvalCounts.closeLedger) || 0;
+   const nGps = Number(approvalCounts.gps) || 0;
+   const nRe = Number(approvalCounts.rePunch) || 0;
+   const nTp = Number(approvalCounts.tourPlan) || 0;
 
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setVal("kpiAppNewDoc", nDoc);
-      setVal("kpiAppCloseLedger", nClose);
-      setVal("kpiAppGps", nGps);
-      setVal("kpiAppRePunch", nRe);
+   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+   setVal("kpiAppNewDoc", nDoc);
+   setVal("kpiAppCloseLedger", nClose);
+   setVal("kpiAppGps", nGps);
+   setVal("kpiAppRePunch", nRe);
+   setVal("kpiAppTourPlan", nTp);
 
-      const total = nDoc + nClose + nGps + nRe;
-      const navBadge = document.getElementById("approvalCountBadge");
-      if (navBadge) {
-        navBadge.textContent = total;
-        navBadge.classList.toggle("zero", total === 0);
-      }
-    }
+   const total = nDoc + nClose + nGps + nRe + nTp;
+   const navBadge = document.getElementById("approvalCountBadge");
+   if (navBadge) {
+     navBadge.textContent = total;
+     navBadge.classList.toggle("zero", total === 0);
+   }
+ }
 
     function openApprovalSection(key) {
       if (key && activeApprovalPanel === key) {
@@ -3274,7 +3317,8 @@ async function doLogin() {
         newDoc: { kpi: "kpiCardNewDoc", card: "newDocApprovalCard" },
         closeLedger: { kpi: "kpiCardCloseLedger", card: "closeLedgerApprovalCard" },
         gps: { kpi: "kpiCardGps", card: "gpsApprovalCard" },
-        rePunch: { kpi: "kpiCardRePunch", card: "rePunchApprovalCard" }
+        rePunch: { kpi: "kpiCardRePunch", card: "rePunchApprovalCard" },
+        tourPlan: { kpi: "kpiCardTourPlan", card: "tourPlanApprovalCard" }
       };
 
       Object.keys(map).forEach(k => {
@@ -3596,6 +3640,7 @@ async function doLogin() {
         if (res.status === "success") {
           showToast(res.message);
           loadPendingGPS();
+	  loadPendingTourPlans();
           if (isApprove) loadDoctors();
         } else {
           showToast(res.message || "Action failed.", true);
@@ -6657,25 +6702,35 @@ let dcrSummaryCache = [];
       document.getElementById("newDrState").value = u["State Name"] || "";
     }
 
-	// ================= TOUR PLAN (MY TP & ADMIN VIEW) =================
+	// ================= TOUR PLAN (MY TP, APPROVAL & ADMIN VIEW) =================
+    let pendingTpCache = [];
+    let selectedPendingTp = null;
+
+    function indianToIsoDate(str) {
+      const m = String(str || "").match(/^(\d{2})-(\d{2})-(\d{4})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+    }
+
+    function ensureTpCityDatalist() {
+      const dl = document.getElementById("tpCityDatalist");
+      if (dl && !dl.options.length && Array.isArray(INDIA_CITIES)) {
+        dl.innerHTML = INDIA_CITIES.map(c => `<option value="${escHtml(c)}"></option>`).join("");
+      }
+    }
+
     function initTourPlanModule() {
       const isField = (currentUser && currentUser.role === "Field Staff");
       document.getElementById("tpMainTitle").textContent = isField ? "My Tour Plan (TP)" : "Field Staff Tour Plan";
       document.getElementById("tpMainSub").textContent = isField
-        ? "Add your upcoming tour cities & review your last 30 days travel history."
-        : "Select a Field Staff member to view their upcoming Tour Plan & previous 1 month travel history.";
+        ? "Add your upcoming tour cities (sent for Manager approval) & view last 30 days travel history."
+        : "Select a Field Staff member to view their Manager-approved Tour Plan & last 30 days travel history.";
       document.getElementById("pageTitle").textContent = isField ? "My TP" : "Tour Plan";
 
       document.getElementById("tpAddToggleBtn").classList.toggle("hidden", !isField);
       document.getElementById("tpStaffSelect").classList.toggle("hidden", isField);
       document.getElementById("tpUpcomingActionTh").classList.toggle("hidden", !isField);
       toggleTpAddBox(false);
-
-      // Populate city suggestions for Field Staff
-      const dl = document.getElementById("tpCityDatalist");
-      if (dl && !dl.options.length && Array.isArray(INDIA_CITIES)) {
-        dl.innerHTML = INDIA_CITIES.map(c => `<option value="${escHtml(c)}"></option>`).join("");
-      }
+      ensureTpCityDatalist();
 
       if (!isField) {
         populateTpStaffDropdown();
@@ -6715,10 +6770,10 @@ let dcrSummaryCache = [];
       if (!box) return;
       box.classList.toggle("hidden", !show);
       if (show) {
+        ensureTpCityDatalist();
         const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
         document.getElementById("tpDateInput").value = tomorrow;
         document.getElementById("tpCityInput").value = "";
-        document.getElementById("tpTravelInput").value = "";
         document.getElementById("tpRemarksInput").value = "";
       }
     }
@@ -6752,16 +6807,22 @@ let dcrSummaryCache = [];
         const history = res.history || [];
 
         upBody.innerHTML = upcoming.length
-          ? upcoming.map(t => `
-              <tr>
-                <td style="white-space:nowrap;"><strong>${escHtml(t.Date)}</strong></td>
-                <td><span class="badge badge-navy">${escHtml(t.Planned_City)}</span></td>
-                <td>${escHtml(t.Travel_Mode)}</td>
-                <td>${escHtml(t.Remarks || "-")}</td>
-                ${isField ? `<td><button class="btn-danger btn-sm" onclick="deleteTourPlanItem('${escHtml(t.TP_ID)}')">Remove</button></td>` : ""}
-              </tr>
-            `).join("")
-          : `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);padding:16px;">No upcoming tour plan added yet.</td></tr>`;
+          ? upcoming.map(t => {
+              const st = String(t.Status || "Approved");
+              const stCls = st === "Approved" ? "badge-teal" : st === "Rejected" ? "badge-danger" : "badge-warn";
+              const stLabel = st === "Pending" ? "Pending (Manager)" : st;
+              const canRemove = isField && st !== "Approved";
+              return `
+                <tr>
+                  <td style="white-space:nowrap;"><strong>${escHtml(t.Date)}</strong></td>
+                  <td><span class="badge badge-navy">${escHtml(t.Planned_City)}</span></td>
+                  <td>${escHtml(t.Remarks || "-")}</td>
+                  <td><span class="badge ${stCls}">${escHtml(stLabel)}</span></td>
+                  ${isField ? `<td>${canRemove ? `<button class="btn-danger btn-sm" onclick="deleteTourPlanItem('${escHtml(t.TP_ID)}')">Remove</button>` : '<span style="font-size:11.5px;color:var(--muted);">Locked</span>'}</td>` : ""}
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="${upCols}" style="text-align:center;color:var(--muted);padding:16px;">${isField ? "No upcoming tour plan added yet." : "No Manager-approved upcoming tour plan found."}</td></tr>`;
 
         const totalKm = history.reduce((acc, r) => acc + (parseFloat(r.Total_KM) || 0), 0);
         if (sumEl) {
@@ -6792,23 +6853,21 @@ let dcrSummaryCache = [];
     async function saveNewTourPlan() {
       const tourDate = document.getElementById("tpDateInput").value;
       const plannedCity = document.getElementById("tpCityInput").value.trim();
-      const travelMode = document.getElementById("tpTravelInput").value;
       const remarks = document.getElementById("tpRemarksInput").value.trim();
 
-      if (!tourDate || !plannedCity || !travelMode) {
-        return showToast("Date, Planned City, and Travel Mode are mandatory.", true);
+      if (!tourDate || !plannedCity) {
+        return showToast("Tour Date and Planned City are mandatory.", true);
       }
 
       const btn = document.getElementById("saveTpBtn");
       btn.disabled = true;
-      btn.textContent = "Saving...";
+      btn.textContent = "Submitting...";
       try {
         const res = await apiCall({
           action: "saveTourPlan",
           zone: activeZone,
           tourDate,
           plannedCity,
-          travelMode,
           remarks
         });
         if (res && res.status === "success") {
@@ -6816,17 +6875,17 @@ let dcrSummaryCache = [];
           showToast(res.message);
           loadTourPlanData();
         } else {
-          showToast((res && res.message) || "Failed to save Tour Plan.", true);
+          showToast((res && res.message) || "Failed to submit Tour Plan.", true);
         }
       } catch (e) {
-        showToast("Server error saving Tour Plan.", true);
+        showToast("Server error submitting Tour Plan.", true);
       }
       btn.disabled = false;
-      btn.textContent = "Save Tour Plan";
+      btn.textContent = "Submit for Approval";
     }
 
     async function deleteTourPlanItem(tpId) {
-      const ok = await showConfirm("Remove Tour Plan", "Are you sure you want to remove this upcoming tour plan?", "Remove", true);
+      const ok = await showConfirm("Remove Tour Plan", "Are you sure you want to remove this Tour Plan?", "Remove", true);
       if (!ok) return;
       try {
         const res = await apiCall({ action: "deleteTourPlan", tpId });
@@ -6839,6 +6898,123 @@ let dcrSummaryCache = [];
       } catch (e) {
         showToast("Server error removing Tour Plan.", true);
       }
+    }
+
+    async function loadPendingTourPlans() {
+      const isMgr = (currentUser && (currentUser.role === "Manager" || currentUser.role === "Admin"));
+      if (!isMgr) {
+        approvalCounts.tourPlan = 0;
+        updateApprovalBadges();
+        return;
+      }
+
+      try {
+        const res = await apiCall({ action: "getPendingTourPlans", zone: activeZone });
+        const list = res.requests || [];
+        pendingTpCache = list;
+        approvalCounts.tourPlan = list.length;
+        updateApprovalBadges();
+
+        const tbody = document.getElementById("tpReqBody");
+        if (tbody) {
+          tbody.innerHTML = list.length
+            ? list.map((r, idx) => `
+                <tr>
+                  <td>${escHtml(r.Created_At || "-")}</td>
+                  <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                  <td><strong>${escHtml(r.Staff_Name || "-")}</strong></td>
+                  <td style="white-space:nowrap;"><strong>${escHtml(r.Date || "-")}</strong></td>
+                  <td><span class="badge badge-teal">${escHtml(r.Planned_City || "-")}</span></td>
+                  <td>${escHtml(r.Remarks || "-")}</td>
+                  <td><button class="btn-teal btn-sm" onclick="openApproveTpModal(${idx})">Review &amp; Approve</button></td>
+                </tr>
+              `).join("")
+            : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No pending Tour Plan approvals.</td></tr>';
+        }
+      } catch (e) {
+        showToast("Failed to load Tour Plan requests.", true);
+      }
+    }
+
+    function openApproveTpModal(idx) {
+      const r = pendingTpCache[idx];
+      if (!r) return;
+      selectedPendingTp = r;
+      ensureTpCityDatalist();
+
+      document.getElementById("appTpMeta").textContent = `Staff: ${r.Staff_Name} | Zone: ${r.Zone} | Submitted on ${r.Created_At}`;
+      document.getElementById("appTpDate").value = indianToIsoDate(r.Date);
+      document.getElementById("appTpCity").value = r.Planned_City || "";
+      document.getElementById("appTpRemarks").value = r.Remarks || "";
+      document.getElementById("approveTpModal").classList.remove("hidden");
+    }
+
+    function closeApproveTpModal() {
+      document.getElementById("approveTpModal").classList.add("hidden");
+    }
+
+    async function confirmApproveTourPlan() {
+      if (!selectedPendingTp) return;
+      const tourDate = document.getElementById("appTpDate").value;
+      const plannedCity = document.getElementById("appTpCity").value.trim();
+      const remarks = document.getElementById("appTpRemarks").value.trim();
+
+      if (!tourDate || !plannedCity) {
+        return showToast("Tour Date and Planned City cannot be empty.", true);
+      }
+
+      const btn = document.getElementById("confirmApproveTpBtn");
+      btn.disabled = true;
+      btn.textContent = "Approving...";
+      try {
+        const res = await apiCall({
+          action: "actionTourPlan",
+          tpId: selectedPendingTp.TP_ID,
+          mode: "approve",
+          tourDate,
+          plannedCity,
+          remarks,
+          actionBy: currentUser.name
+        });
+        if (res && res.status === "success") {
+          closeApproveTpModal();
+          showToast(res.message);
+          loadPendingTourPlans();
+        } else {
+          showToast((res && res.message) || "Failed to approve Tour Plan.", true);
+        }
+      } catch (e) {
+        showToast("Server error approving Tour Plan.", true);
+      }
+      btn.disabled = false;
+      btn.textContent = "Approve Tour Plan";
+    }
+
+    async function confirmRejectTourPlan() {
+      if (!selectedPendingTp) return;
+      const ok = await showConfirm("Reject Tour Plan", `Reject Tour Plan for "${selectedPendingTp.Staff_Name}" (${selectedPendingTp.Date})?`, "Reject", true);
+      if (!ok) return;
+
+      const btn = document.getElementById("confirmRejectTpBtn");
+      btn.disabled = true;
+      try {
+        const res = await apiCall({
+          action: "actionTourPlan",
+          tpId: selectedPendingTp.TP_ID,
+          mode: "reject",
+          actionBy: currentUser.name
+        });
+        if (res && res.status === "success") {
+          closeApproveTpModal();
+          showToast(res.message);
+          loadPendingTourPlans();
+        } else {
+          showToast((res && res.message) || "Failed to reject.", true);
+        }
+      } catch (e) {
+        showToast("Server error rejecting Tour Plan.", true);
+      }
+      btn.disabled = false;
     }
 
     function restoreSavedSession() {
