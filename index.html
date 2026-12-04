@@ -1635,28 +1635,28 @@
           <div class="kpi-grid">
             <div class="card">
               <h3 class="card-title">Doctors Directory + Last 3 Interactions</h3>
-              <p style="font-size:13px;color:var(--muted);">Export complete directory with last 3 interactions, last order, and last payment.</p>
-              <button class="btn-teal btn-sm" onclick="exportReport()">Export Doctors CSV</button>
+              <p style="font-size:13px;color:var(--muted);">View &amp; export complete directory with last 3 interactions, last order, and last payment.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('doctors')">View &amp; Export</button>
             </div>
             <div id="attReportCard" class="card">
               <h3 class="card-title">Staff Attendance Report</h3>
-              <p style="font-size:13px;color:var(--muted);">Export date-range attendance with Punch In, Punch Out, and Location.</p>
-              <button class="btn-teal btn-sm" onclick="openDateExport('attendance')">Select Date &amp; Export</button>
+              <p style="font-size:13px;color:var(--muted);">View &amp; export date-range attendance with Punch In, Punch Out, and Location.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('attendance')">View &amp; Export</button>
             </div>
             <div class="card">
               <h3 class="card-title">Calls &amp; Visits Activity Report</h3>
-              <p style="font-size:13px;color:var(--muted);">Export date-range interaction logs across Office &amp; Field staff.</p>
-              <button class="btn-teal btn-sm" onclick="openDateExport('interactions')">Select Date &amp; Export</button>
+              <p style="font-size:13px;color:var(--muted);">View &amp; export date-range interaction logs across Office &amp; Field staff.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('interactions')">View &amp; Export</button>
             </div>
             <div class="card">
               <h3 class="card-title">Orders &amp; Payments Report</h3>
-              <p style="font-size:13px;color:var(--muted);">Export date-range transaction records and Drive photo attachment links.</p>
-              <button class="btn-teal btn-sm" onclick="openDateExport('transactions')">Select Date &amp; Export</button>
+              <p style="font-size:13px;color:var(--muted);">View &amp; export date-range transaction records and Drive photo attachment links.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('transactions')">View &amp; Export</button>
             </div>
             <div class="card">
               <h3 class="card-title">Staff Calls Report</h3>
-              <p style="font-size:13px;color:var(--muted);">Export date-wise count of Call / Visit Reports submitted by Field Staff.</p>
-              <button class="btn-teal btn-sm" onclick="openDateExport('staff_calls')">Select Date &amp; Export</button>
+              <p style="font-size:13px;color:var(--muted);">View &amp; export date-wise count of Call / Visit Reports submitted by Field Staff.</p>
+              <button class="btn-teal btn-sm" onclick="openDateExport('staff_calls')">View &amp; Export</button>
             </div>
             <div id="dcrReportCard" class="card hidden">
               <h3 class="card-title">DCR Summary</h3>
@@ -1716,19 +1716,25 @@
 
             <!-- FIELD STAFF: ADD UPCOMING TOUR PLAN FORM -->
             <div id="tpAddBox" class="hidden" style="background:#F8FAFC;padding:14px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
-              <strong style="font-size:13.5px;color:var(--navy);">Add Upcoming Tour Plan (Sent to Manager for Approval)</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                <strong style="font-size:13.5px;color:var(--navy);">Add Upcoming Tour Plan (Sent to Manager for Approval)</strong>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:#FEF3C7;color:#92400E;padding:5px 10px;border-radius:8px;border:1px solid #FDE68A;font-size:12.5px;">
+                  <input type="checkbox" id="tpLeaveCheck" onchange="toggleTpLeaveMode()" style="width:auto;margin:0;" />
+                  Leave
+                </label>
+              </div>
               <div class="form-grid">
                 <div>
                   <label>Tour Date <span class="req">*</span></label>
                   <input type="date" id="tpDateInput" />
                 </div>
-                <div>
+                <div id="tpCityWrap">
                   <label>Planned City <span class="req">*</span></label>
                   <input type="text" id="tpCityInput" list="tpCityDatalist" placeholder="Type or select city..." />
                   <datalist id="tpCityDatalist"></datalist>
                 </div>
               </div>
-              <label>Remarks / Purpose <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
+              <label id="tpRemarksLabel">Remarks / Purpose <span style="color:var(--muted);font-weight:400;">(Optional)</span></label>
               <input type="text" id="tpRemarksInput" placeholder="e.g. Clinic visits / Follow-ups" />
               <div style="display:flex;gap:8px;margin-top:12px;">
                 <button id="saveTpBtn" class="btn-teal btn-sm" onclick="saveNewTourPlan()">Submit for Approval</button>
@@ -2320,24 +2326,60 @@
     </div>
   </div>
 
-  <!-- DATE RANGE EXPORT MODAL -->
-  <div id="dateExportModal" class="modal-bg hidden">
-    <div class="modal" style="max-width:400px;">
-      <div class="card-header">
-        <h3 id="dateExportTitle" class="card-title">Download Report</h3>
+  <!-- VIEW & EXPORT REPORT MODAL -->
+  <div id="dateExportModal" class="modal-bg hidden" style="z-index:2450;">
+    <div class="modal" style="max-width:1080px;">
+      <div class="card-header" style="margin-bottom:12px;">
+        <div>
+          <h3 id="dateExportTitle" class="card-title">View &amp; Export Report</h3>
+          <div id="dateExportSub" style="font-size:12px;color:var(--muted);margin-top:2px;">Preview report data below and download CSV when required.</div>
+        </div>
         <button class="btn-outline btn-sm" onclick="closeDateExport()">Close</button>
       </div>
-      <label>From Date</label>
-      <input type="date" id="exportFromDate" />
-      <label>To Date</label>
-      <input type="date" id="exportToDate" />
-      <div id="exportStaffWrap" class="hidden">
-        <label>Select Staff Name</label>
-        <select id="exportStaffSelect">
-          <option value="ALL">All Field Staff</option>
-        </select>
+
+      <div class="dcr-filter-row" id="reportFilterBar">
+        <div id="reportFromWrap">
+          <label style="margin-top:0;">From Date</label>
+          <input type="date" id="exportFromDate" />
+        </div>
+        <div id="reportToWrap">
+          <label style="margin-top:0;">To Date</label>
+          <input type="date" id="exportToDate" />
+        </div>
+        <div id="exportStaffWrap" class="hidden">
+          <label style="margin-top:0;">Select Staff Name</label>
+          <select id="exportStaffSelect">
+            <option value="ALL">All Field Staff</option>
+          </select>
+        </div>
+        <button id="loadReportPreviewBtn" class="btn-teal btn-sm" style="height:40px;" onclick="loadDateReportPreview()">View Report</button>
+        <button id="confirmDateExportBtn" class="btn-outline btn-sm" style="height:40px;" onclick="runDateExport()">Download CSV</button>
       </div>
-      <button id="confirmDateExportBtn" class="btn-primary" onclick="runDateExport()">Download CSV</button>
+
+      <div id="reportPreviewStats" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;" class="hidden"></div>
+
+      <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;max-height:58vh;overflow-y:auto;">
+        <table>
+          <thead id="reportPreviewHead"></thead>
+          <tbody id="reportPreviewBody">
+            <tr><td style="text-align:center;color:var(--muted);padding:24px;">Click "View Report" to preview data.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY DCR DATE-WISE CALL DETAILS MODAL (FIELD STAFF) -->
+  <div id="myDcrCallsModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:580px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <h3 id="myDcrCallsTitle" class="card-title">Daily Call Details</h3>
+          <div id="myDcrCallsSub" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <button class="btn-outline btn-sm" onclick="closeMyDcrCallsModal()">Close</button>
+      </div>
+      <div id="myDcrCallsList" style="max-height:62vh;overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -2618,7 +2660,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycby-YIwW62YbtOrOiVJQbwjTmQQi6QrmuDnaecJEqcUQmtpu9Sumbijq6n-OnSS0fAW5/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbx_mqnrkR6C-cG4odvd9OEOX2tYU-BhHAe0ntqE5inVMNdSrAM5YH_fhkgHT7DS1f6h/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -6371,18 +6413,27 @@ const staffPinIcon = L.divIcon({
       }
     }
 
+    let reportPreviewCache = [];
+
     function openDateExport(type) {
       pendingExportType = type;
+      reportPreviewCache = [];
       const today = new Date().toISOString().slice(0, 10);
       document.getElementById("exportFromDate").value = today;
       document.getElementById("exportToDate").value = today;
+
       const titles = {
-        attendance: "Download Attendance Report",
-        interactions: "Download Activity Report",
-        transactions: "Download Orders & Payments",
-        staff_calls: "Download Staff Calls Report"
+        doctors: "Doctors Directory + Last 3 Interactions",
+        attendance: "Staff Attendance Report",
+        interactions: "Calls & Visits Activity Report",
+        transactions: "Orders & Payments Report",
+        staff_calls: "Staff Calls Report"
       };
-      document.getElementById("dateExportTitle").textContent = titles[type] || "Download Report";
+      document.getElementById("dateExportTitle").textContent = titles[type] || "View & Export Report";
+
+      const isDoctors = (type === "doctors");
+      document.getElementById("reportFromWrap").classList.toggle("hidden", isDoctors);
+      document.getElementById("reportToWrap").classList.toggle("hidden", isDoctors);
 
       const staffWrap = document.getElementById("exportStaffWrap");
       if (type === "attendance" || type === "staff_calls") {
@@ -6401,6 +6452,7 @@ const staffPinIcon = L.divIcon({
       }
 
       document.getElementById("dateExportModal").classList.remove("hidden");
+      loadDateReportPreview();
     }
 
 let dcrSummaryCache = [];
@@ -6544,66 +6596,200 @@ let dcrSummaryCache = [];
       showToast("DCR Summary CSV downloaded.");
     }
 
-    function closeDateExport() { document.getElementById("dateExportModal").classList.add("hidden"); }
+    function closeDateExport() {
+      document.getElementById("dateExportModal").classList.add("hidden");
+    }
 
-    async function runDateExport() {
+    async function loadDateReportPreview() {
+      const type = pendingExportType;
+      const isDoctors = (type === "doctors");
       const fromDate = document.getElementById("exportFromDate").value;
       const toDate = document.getElementById("exportToDate").value;
-      if (!fromDate || !toDate || fromDate > toDate) return showToast("Select a valid date range.", true);
+      if (!isDoctors && (!fromDate || !toDate || fromDate > toDate)) {
+        return showToast("Please select a valid date range.", true);
+      }
 
-      const staffName = (pendingExportType === "attendance" || pendingExportType === "staff_calls")
-        ? document.getElementById("exportStaffSelect").value
+      const staffName = (type === "attendance" || type === "staff_calls")
+        ? (document.getElementById("exportStaffSelect").value || "ALL")
         : "ALL";
 
-      const btn = document.getElementById("confirmDateExportBtn");
-      btn.textContent = "Generating...";
-      btn.disabled = true;
+      const btn = document.getElementById("loadReportPreviewBtn");
+      const thead = document.getElementById("reportPreviewHead");
+      const tbody = document.getElementById("reportPreviewBody");
+      const statsEl = document.getElementById("reportPreviewStats");
+
+      if (btn) { btn.disabled = true; btn.textContent = "Loading..."; }
+      statsEl.classList.add("hidden");
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:22px;">Loading report preview...</td></tr>';
 
       try {
-        const res = await apiCall({
-          action: "exportAdminReport",
-          reportType: pendingExportType,
-          zone: activeZone,
-          fromDate, toDate, staffName
-        });
-        const rows = res.rows || [];
-        if (!rows.length) {
-          showToast("No records found for selected criteria.", true);
+        let res;
+        if (isDoctors) {
+          res = await apiCall({ action: "getExportReport", zone: activeZone });
         } else {
-          let headers, keys, filename;
-          if (pendingExportType === "attendance") {
-            headers = ["Date","Staff Name","Zone","City","Travel Mode","Punch In","Punch Out","Hrs","KM"];
-            keys = ["Date","Staff_Name","Zone","Work_City","Travel_Mode","Punch_In","Punch_Out","Total_Hrs","Total_KM"];
-            rows.forEach(r => {
-              if (!r.Total_Hrs) r.Total_Hrs = calcWorkHours(r.Punch_In, r.Punch_Out);
-            });
-            const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
-            filename = `Attendance_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
-          } else if (pendingExportType === "staff_calls") {
-            headers = ["Date","Staff Name","Zone","Total Calls / Visits","Travelled (KM)"];
-            keys = ["Date","Staff_Name","Zone","Calls_Count","Total_KM"];
-            const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
-            filename = `Staff_Calls_Report_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
-          } else if (pendingExportType === "interactions") {
-            headers = ["Date & Time","Zone","Ledger Name","Staff Name","Department","Notes"];
-            keys = ["Date_Time","Zone","Ledger Name","Staff_Name","Staff_Type","Notes"];
-            filename = `Activity_${activeZone}_${fromDate}_to_${toDate}.csv`;
-          } else {
-            headers = ["Date","Zone","Ledger Name","Type","Amount / Photo","Remarks"];
-            keys = ["Date","Zone","Ledger Name","Type","Amount","Remarks"];
-            filename = `Transactions_${activeZone}_${fromDate}_to_${toDate}.csv`;
-          }
-          const lines = [headers.join(",")];
-          rows.forEach(r => lines.push(keys.map(k => escCsv(r[k])).join(",")));
-          downloadCsv(filename, lines);
-          closeDateExport();
-          showToast("Report downloaded successfully.");
+          res = await apiCall({
+            action: "exportAdminReport",
+            reportType: type,
+            zone: activeZone,
+            fromDate,
+            toDate,
+            staffName
+          });
         }
+
+        const rows = (res && res.rows) ? res.rows : [];
+        if (type === "attendance") {
+          rows.forEach(r => {
+            if (!r.Total_Hrs) r.Total_Hrs = calcWorkHours(r.Punch_In, r.Punch_Out);
+          });
+        }
+        reportPreviewCache = rows;
+
+        if (type === "doctors") {
+          thead.innerHTML = '<tr><th>Ledger Name</th><th>Doctor Name</th><th>Zone</th><th>Mobile</th><th>City</th><th>State</th><th>Last Interaction</th><th>Last Order</th><th>Last Payment</th></tr>';
+          tbody.innerHTML = rows.length
+            ? rows.map(r => `
+                <tr>
+                  <td><strong>${escHtml(r.Ledger_Name || "-")}</strong></td>
+                  <td>${escHtml(r.Doctor_Name || "-")}</td>
+                  <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                  <td style="white-space:nowrap;">${escHtml(r.Mobile || "-")}</td>
+                  <td>${escHtml(r.City || "-")}</td>
+                  <td>${escHtml(r.State || "-")}</td>
+                  <td style="min-width:180px;font-size:12px;">${escHtml(r.Last_Interaction || "-")}</td>
+                  <td style="font-size:12px;">${escHtml(r.Last_Order || "-")}</td>
+                  <td style="font-size:12px;">${escHtml(r.Last_Payment || "-")}</td>
+                </tr>
+              `).join("")
+            : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:22px;">No records found.</td></tr>';
+          statsEl.innerHTML = `<span class="badge badge-navy" style="padding:5px 10px;">Total Doctors: ${rows.length}</span>`;
+        } else if (type === "attendance") {
+          thead.innerHTML = '<tr><th>Date</th><th>Staff Name</th><th>Zone</th><th>City</th><th>Travel Mode</th><th>Punch In</th><th>Punch Out</th><th>Hrs</th><th>KM</th></tr>';
+          tbody.innerHTML = rows.length
+            ? rows.map(r => `
+                <tr>
+                  <td style="white-space:nowrap;">${escHtml(r.Date || "-")}</td>
+                  <td><strong>${escHtml(r.Staff_Name || "-")}</strong></td>
+                  <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                  <td>${escHtml(r.Work_City || "-")}</td>
+                  <td>${escHtml(r.Travel_Mode || "-")}</td>
+                  <td>${escHtml(r.Punch_In || "-")}</td>
+                  <td>${escHtml(r.Punch_Out || "-")}</td>
+                  <td style="white-space:nowrap;"><strong>${escHtml(r.Total_Hrs || "-")}</strong></td>
+                  <td style="white-space:nowrap;"><strong>${escHtml(Number(r.Total_KM || 0).toFixed(1))} km</strong></td>
+                </tr>
+              `).join("")
+            : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:22px;">No attendance records found for the selected criteria.</td></tr>';
+          const totalKm = rows.reduce((s, r) => s + (parseFloat(r.Total_KM) || 0), 0);
+          statsEl.innerHTML = `
+            <span class="badge badge-navy" style="padding:5px 10px;">Records: ${rows.length}</span>
+            <span class="badge badge-teal" style="padding:5px 10px;">Total Distance: ${totalKm.toFixed(1)} km</span>
+          `;
+        } else if (type === "staff_calls") {
+          thead.innerHTML = '<tr><th>Date</th><th>Staff Name</th><th>Zone</th><th>Total Calls / Visits</th><th>Travelled (KM)</th></tr>';
+          tbody.innerHTML = rows.length
+            ? rows.map(r => `
+                <tr>
+                  <td style="white-space:nowrap;">${escHtml(r.Date || "-")}</td>
+                  <td><strong>${escHtml(r.Staff_Name || "-")}</strong></td>
+                  <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                  <td><span class="badge badge-teal">${escHtml(r.Calls_Count || 0)}</span></td>
+                  <td><strong>${escHtml(Number(r.Total_KM || 0).toFixed(1))} km</strong></td>
+                </tr>
+              `).join("")
+            : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px;">No call records found for the selected criteria.</td></tr>';
+          const totalCalls = rows.reduce((s, r) => s + (Number(r.Calls_Count) || 0), 0);
+          const totalKm = rows.reduce((s, r) => s + (parseFloat(r.Total_KM) || 0), 0);
+          statsEl.innerHTML = `
+            <span class="badge badge-navy" style="padding:5px 10px;">Records: ${rows.length}</span>
+            <span class="badge badge-teal" style="padding:5px 10px;">Total Calls: ${totalCalls}</span>
+            <span class="badge badge-warn" style="padding:5px 10px;">Total Distance: ${totalKm.toFixed(1)} km</span>
+          `;
+        } else if (type === "interactions") {
+          thead.innerHTML = '<tr><th>Date &amp; Time</th><th>Zone</th><th>Ledger Name</th><th>Staff Name</th><th>Department</th><th>Notes</th></tr>';
+          tbody.innerHTML = rows.length
+            ? rows.map(r => `
+                <tr>
+                  <td style="white-space:nowrap;">${escHtml(r.Date_Time || "-")}</td>
+                  <td><span class="badge badge-navy">${escHtml(r.Zone || "-")}</span></td>
+                  <td><strong>${escHtml(r["Ledger Name"] || "-")}</strong></td>
+                  <td>${escHtml(r.Staff_Name || "-")}</td>
+                  <td>${escHtml(r.Staff_Type || "-")}</td>
+                  <td style="min-width:220px;">${escHtml(r.Notes || "-")}</td>
+                </tr>
+              `).join("")
+            : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px;">No activity records found for the selected date range.</td></tr>';
+          statsEl.innerHTML = `<span class="badge badge-teal" style="padding:5px 10px;">Total Interactions: ${rows.length}</span>`;
+        } else {
+          thead.innerHTML = '<tr><th>Date</th><th>Zone</th><th>Ledger Name</th><th>Type</th><th>Amount / Photo</th><th>Remarks</th></tr>';
+          tbody.innerHTML = rows.length
+            ? rows.map(t => {
+                const isPay = String(t.Type || "").trim().toLowerCase() === "payment";
+                return `
+                  <tr>
+                    <td style="white-space:nowrap;">${escHtml(t.Date || "-")}</td>
+                    <td><span class="badge badge-navy">${escHtml(t.Zone || "-")}</span></td>
+                    <td><strong>${escHtml(t["Ledger Name"] || "-")}</strong></td>
+                    <td class="${isPay ? 'txn-pay-green' : ''}"><strong>${escHtml(t.Type || "-")}</strong></td>
+                    <td>${formatTxnVal(t.Amount, t.Type)}</td>
+                    <td>${escHtml(t.Remarks || "-")}</td>
+                  </tr>
+                `;
+              }).join("")
+            : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px;">No orders or payments found for the selected date range.</td></tr>';
+          statsEl.innerHTML = `<span class="badge badge-teal" style="padding:5px 10px;">Total Entries: ${rows.length}</span>`;
+        }
+
+        if (rows.length) statsEl.classList.remove("hidden");
       } catch (e) {
-        showToast("Failed to download report.", true);
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--danger);padding:22px;">Failed to load report preview.</td></tr>';
+        showToast("Failed to load report preview.", true);
       }
-      btn.textContent = "Download CSV";
-      btn.disabled = false;
+
+      if (btn) { btn.disabled = false; btn.textContent = "View Report"; }
+    }
+
+    function runDateExport() {
+      const rows = reportPreviewCache || [];
+      if (!rows.length) {
+        return showToast("No records loaded to export. Please click View Report first.", true);
+      }
+
+      const type = pendingExportType;
+      const fromDate = document.getElementById("exportFromDate").value || "";
+      const toDate = document.getElementById("exportToDate").value || "";
+      const staffName = (type === "attendance" || type === "staff_calls")
+        ? (document.getElementById("exportStaffSelect").value || "ALL")
+        : "ALL";
+      const safeStaff = staffName === "ALL" ? "AllStaff" : staffName.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+      let headers, keys, filename;
+      if (type === "doctors") {
+        headers = ["Ledger Name","Doctor Name","Zone","Mobile","Email","Billing Address","City","State","Last Interaction","Last to Last Interaction","3rd Last Interaction","Last Order","Last Payment"];
+        keys = ["Ledger_Name","Doctor_Name","Zone","Mobile","Email","Billing_Address","City","State","Last_Interaction","Last_to_Last_Interaction","Third_Last_Interaction","Last_Order","Last_Payment"];
+        filename = `Hatvet_CRM_Report_${activeZone}_${new Date().toISOString().slice(0,10)}.csv`;
+      } else if (type === "attendance") {
+        headers = ["Date","Staff Name","Zone","City","Travel Mode","Punch In","Punch Out","Hrs","KM"];
+        keys = ["Date","Staff_Name","Zone","Work_City","Travel_Mode","Punch_In","Punch_Out","Total_Hrs","Total_KM"];
+        filename = `Attendance_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
+      } else if (type === "staff_calls") {
+        headers = ["Date","Staff Name","Zone","Total Calls / Visits","Travelled (KM)"];
+        keys = ["Date","Staff_Name","Zone","Calls_Count","Total_KM"];
+        filename = `Staff_Calls_Report_${safeStaff}_${activeZone}_${fromDate}_to_${toDate}.csv`;
+      } else if (type === "interactions") {
+        headers = ["Date & Time","Zone","Ledger Name","Staff Name","Department","Notes"];
+        keys = ["Date_Time","Zone","Ledger Name","Staff_Name","Staff_Type","Notes"];
+        filename = `Activity_${activeZone}_${fromDate}_to_${toDate}.csv`;
+      } else {
+        headers = ["Date","Zone","Ledger Name","Type","Amount / Photo","Remarks"];
+        keys = ["Date","Zone","Ledger Name","Type","Amount","Remarks"];
+        filename = `Transactions_${activeZone}_${fromDate}_to_${toDate}.csv`;
+      }
+
+      const lines = [headers.join(",")];
+      rows.forEach(r => lines.push(keys.map(k => escCsv(r[k] ?? "")).join(",")));
+      downloadCsv(filename, lines);
+      showToast("Report downloaded successfully.");
     }
 
 	async function logout(forceLogout = false) {
@@ -6843,7 +7029,7 @@ let dcrSummaryCache = [];
 
     function initTourPlanModule() {
       const isField = (currentUser && currentUser.role === "Field Staff");
-      document.getElementById("tpMainTitle").textContent = isField ? "My Tour Plan (TP)" : "Field Staff Tour Plan";
+      document.getElementById("tpMainTitle").textContent = isField ? "My TP" : "Field Staff Tour Plan";
       document.getElementById("tpMainSub").textContent = isField
         ? "Manage your upcoming tour cities and request TP Deviations for Manager approval."
         : "Select a Field Staff member to view their Manager-approved Tour Plan & last 30 days travel history.";
@@ -6891,6 +7077,27 @@ let dcrSummaryCache = [];
       }
     }
 
+    function toggleTpLeaveMode() {
+      const cb = document.getElementById("tpLeaveCheck");
+      const isLeave = cb ? cb.checked : false;
+      const cityWrap = document.getElementById("tpCityWrap");
+      const cityInp = document.getElementById("tpCityInput");
+      const remLabel = document.getElementById("tpRemarksLabel");
+      const remInp = document.getElementById("tpRemarksInput");
+
+      if (cityWrap) cityWrap.classList.toggle("hidden", isLeave);
+      if (isLeave && cityInp) cityInp.value = "";
+
+      if (remLabel) {
+        remLabel.innerHTML = isLeave
+          ? 'Leave Reason / Remarks <span class="req">*</span>'
+          : 'Remarks / Purpose <span style="color:var(--muted);font-weight:400;">(Optional)</span>';
+      }
+      if (remInp) {
+        remInp.placeholder = isLeave ? "Enter reason for leave (mandatory)..." : "e.g. Clinic visits / Follow-ups";
+      }
+    }
+
     function toggleTpAddBox(show) {
       const box = document.getElementById("tpAddBox");
       if (!box) return;
@@ -6901,6 +7108,9 @@ let dcrSummaryCache = [];
         document.getElementById("tpDateInput").value = tomorrow;
         document.getElementById("tpCityInput").value = "";
         document.getElementById("tpRemarksInput").value = "";
+        const leaveCb = document.getElementById("tpLeaveCheck");
+        if (leaveCb) leaveCb.checked = false;
+        toggleTpLeaveMode();
       }
     }
 
@@ -6938,7 +7148,8 @@ let dcrSummaryCache = [];
         if (isField) {
           const todayStr = formatNowIST().dateStr;
           const todayApproved = upcoming.find(t => t.Date === todayStr && String(t.Status || "Approved") === "Approved");
-          fieldTodayTpCity = todayApproved ? String(todayApproved.Planned_City || "").trim() : "";
+          const tpCityVal = todayApproved ? String(todayApproved.Planned_City || "").trim() : "";
+          fieldTodayTpCity = (tpCityVal.toLowerCase() === "on leave") ? "" : tpCityVal;
         }
 
         upBody.innerHTML = upcoming.length
@@ -7062,10 +7273,17 @@ let dcrSummaryCache = [];
 
     async function saveNewTourPlan() {
       const tourDate = document.getElementById("tpDateInput").value;
-      const plannedCity = document.getElementById("tpCityInput").value.trim();
+      const isLeave = Boolean(document.getElementById("tpLeaveCheck") && document.getElementById("tpLeaveCheck").checked);
+      const plannedCity = isLeave ? "On Leave" : document.getElementById("tpCityInput").value.trim();
       const remarks = document.getElementById("tpRemarksInput").value.trim();
 
-      if (!tourDate || !plannedCity) {
+      if (!tourDate) {
+        return showToast("Tour Date is mandatory.", true);
+      }
+      if (isLeave && !remarks) {
+        return showToast("Remarks / Reason is mandatory when applying for Leave.", true);
+      }
+      if (!isLeave && !plannedCity) {
         return showToast("Tour Date and Planned City are mandatory.", true);
       }
 
@@ -7078,6 +7296,7 @@ let dcrSummaryCache = [];
           zone: activeZone,
           tourDate,
           plannedCity,
+          isLeave,
           remarks
         });
         if (res && res.status === "success") {
@@ -7267,7 +7486,9 @@ let dcrSummaryCache = [];
       btn.disabled = false;
     }
 
-    // ================= FIELD STAFF DCR (CUSTOM DATE RANGE) =================
+// ================= FIELD STAFF DCR (CUSTOM DATE RANGE & CALL DETAILS) =================
+    let myDcrCache = [];
+
     function initFieldDcrModule() {
       const fromEl = document.getElementById("myDcrFromDate");
       const toEl = document.getElementById("myDcrToDate");
@@ -7304,6 +7525,7 @@ let dcrSummaryCache = [];
           tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--danger);padding:18px;">Unable to load DCR history.</td></tr>';
         } else {
           const rows = res.rows || [];
+          myDcrCache = rows;
           const totalKm = rows.reduce((acc, r) => acc + (parseFloat(r.Total_KM) || 0), 0);
           const totalCalls = rows.reduce((acc, r) => acc + (Number(r.Calls) || 0), 0);
 
@@ -7316,13 +7538,17 @@ let dcrSummaryCache = [];
           }
 
           tbody.innerHTML = rows.length
-            ? rows.map(h => `
+            ? rows.map((h, idx) => `
                 <tr>
-                  <td style="white-space:nowrap;"><strong>${escHtml(h.Date)}</strong></td>
+                  <td style="white-space:nowrap;">
+                    <button type="button" onclick="openMyDcrCallsModal(${idx})" style="background:none;border:none;padding:0;color:var(--teal);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px;" title="Click to view call details">${escHtml(h.Date)}</button>
+                  </td>
                   <td><span class="badge badge-navy">${escHtml(h.Work_City || "-")}</span></td>
                   <td>${escHtml(h.Travel_Mode || "-")}</td>
                   <td><strong>${escHtml(Number(h.Total_KM || 0).toFixed(1))} km</strong></td>
-                  <td><span class="badge badge-teal">${escHtml(h.Calls ?? 0)}</span></td>
+                  <td>
+                    <span class="badge badge-teal" style="cursor:pointer;" onclick="openMyDcrCallsModal(${idx})" title="Click to view call details">${escHtml(h.Calls ?? 0)}</span>
+                  </td>
                   <td>${escHtml(h.Punch_In || "-")}</td>
                   <td>${escHtml(h.Punch_Out || "-")}</td>
                   <td style="white-space:nowrap;">${escHtml(h.Total_Hrs || "-")}</td>
@@ -7336,6 +7562,34 @@ let dcrSummaryCache = [];
       }
 
       if (btn) { btn.disabled = false; btn.textContent = "View DCR"; }
+    }
+
+    function openMyDcrCallsModal(idx) {
+      const row = myDcrCache[idx];
+      if (!row) return;
+
+      document.getElementById("myDcrCallsTitle").textContent = `Call Details — ${row.Date || "-"}`;
+      document.getElementById("myDcrCallsSub").textContent =
+        `${row.Work_City || "-"} | ${row.Travel_Mode || "-"} | ${Number(row.Total_KM || 0).toFixed(1)} km | Total Calls: ${row.Calls ?? 0}`;
+
+      const calls = Array.isArray(row.Call_Details) ? row.Call_Details : [];
+      document.getElementById("myDcrCallsList").innerHTML = calls.length
+        ? calls.map((c, i) => `
+            <div class="timeline-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong style="color:var(--navy);font-size:13.5px;">${i + 1}. ${escHtml(c.ledgerName || "-")}</strong>
+                <span class="badge badge-navy">${escHtml(c.time || "-")}</span>
+              </div>
+              <div style="font-size:13px;color:var(--text);line-height:1.45;">${escHtml(c.notes || "-")}</div>
+            </div>
+          `).join("")
+        : '<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">No calls or visits were logged on this date.</div>';
+
+      document.getElementById("myDcrCallsModal").classList.remove("hidden");
+    }
+
+    function closeMyDcrCallsModal() {
+      document.getElementById("myDcrCallsModal").classList.add("hidden");
     }
 
     function restoreSavedSession() {
