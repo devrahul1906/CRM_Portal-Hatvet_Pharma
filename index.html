@@ -1473,16 +1473,14 @@
               <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
-              <span id="gpsBadge" class="badge badge-warn">Not Punched In</span>
-              <span id="gpsStatus" style="font-size:12.5px;color:var(--muted);">Checking today's duty status...</span>
+              <span id="gpsBadge" class="badge badge-warn" style="font-size:19px;padding:7px 20px;font-weight:700;">Not Punched In</span>
+              <span id="gpsStatus" class="hidden" style="font-size:12.5px;color:var(--muted);"></span>
             </div>
-            <h3 id="dutyLockTitle" style="margin:6px 0 0;color:var(--navy);font-size:19px;">Punch In Required</h3>
-            <p id="dutyLockMsg" style="margin:0;max-width:340px;font-size:13px;color:var(--muted);line-height:1.5;">
-              Please click the <strong>Punch In</strong> button below to start your duty and unlock CRM modules.
-            </p>
+            <h3 id="dutyLockTitle" class="hidden" style="margin:6px 0 0;color:var(--navy);font-size:19px;"></h3>
+            <p id="dutyLockMsg" class="hidden" style="margin:0;max-width:340px;font-size:13px;color:var(--muted);line-height:1.5;"></p>
             <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:12px;">
               <button id="punchInBtn" class="btn-teal" style="padding:13px 18px;font-size:15px;border-radius:10px;box-shadow:0 6px 16px rgba(13,148,136,0.28);" onclick="handlePunchInClick()">Punch In</button>
-              <button id="markLeaveBtn" class="btn-outline hidden" style="padding:11px 16px;border-color:#D97706;color:#92400E;background:#FEF3C7;border-radius:10px;" onclick="handleMarkOnLeave()">I'm on Leave Today</button>
+              <button id="markLeaveBtn" class="btn-outline hidden" style="padding:11px 16px;border-color:#D97706;color:#92400E;background:#FEF3C7;border-radius:10px;" onclick="handleMarkOnLeave()">Submit Leave</button>
               <button id="reqRePunchBtn" class="btn-primary hidden" style="margin-top:0;padding:12px 16px;border-radius:10px;" onclick="openRePunchModal()">Request Re-Punch In</button>
               <span id="rePunchPendingBadge" class="badge badge-warn hidden" style="padding:9px 12px;text-align:center;">Pending Admin Approval</span>
               <button id="refreshDutyBtn" class="btn-outline hidden" style="padding:10px 16px;border-radius:10px;" onclick="loadMyTodayCalls(true)">Check Status</button>
@@ -2126,6 +2124,25 @@
       <div style="display:flex;gap:8px;margin-top:16px;">
         <button id="confirmPunchInBtn" class="btn-teal" style="flex:1;" onclick="confirmPunchInSubmit()">Confirm &amp; Punch In</button>
         <button class="btn-outline btn-sm" onclick="closePunchInModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+	
+	<!-- SUBMIT LEAVE REQUEST MODAL (FIELD STAFF) -->
+  <div id="submitLeaveModal" class="modal-bg hidden" style="z-index:2550;">
+    <div class="modal" style="max-width:440px;">
+      <div class="card-header">
+        <h3 class="card-title">Submit Leave Request</h3>
+        <button class="btn-outline btn-sm" onclick="closeSubmitLeaveModal()">Close</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
+        Your leave request for today will be sent to your Manager for approval. Your planned TP city will remain visible with <strong>Leave</strong> added once approved.
+      </p>
+      <label>Reason for Leave <span class="req">*</span></label>
+      <textarea id="leaveReasonInput" rows="3" placeholder="Enter reason for taking leave today..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button id="confirmLeaveSubmitBtn" class="btn-teal" style="flex:1;" onclick="submitTodayLeaveRequest()">Submit for Manager Approval</button>
+        <button class="btn-outline btn-sm" onclick="closeSubmitLeaveModal()">Cancel</button>
       </div>
     </div>
   </div>
@@ -5563,38 +5580,55 @@ function applyFieldDutyState(status, info = {}) {
       openModule("modFieldHome");
     }
 
+   if (refBtn) refBtn.classList.toggle("hidden", !(fieldDutyStatus === "RE_PUNCH_PENDING" || fieldDutyStatus === "LEAVE_PENDING"));
+
     if (fieldDutyStatus === "ON_LEAVE") {
       try { if (window.HatvetNative && window.HatvetNative.markOnLeaveToday) window.HatvetNative.markOnLeaveToday(); } catch (e) {}
       gpsBadge.className = "badge badge-warn";
       gpsBadge.textContent = "On Leave";
-      gpsStatus.textContent = "Marked On Leave for today";
-      lockTitle.textContent = "Marked On Leave Today";
-      lockMsg.innerHTML = "You have marked yourself <strong>On Leave</strong> for today. Duty tracking and alerts are paused for today.";
+      gpsStatus.classList.add("hidden");
+      lockTitle.classList.add("hidden");
+      lockMsg.classList.remove("hidden");
+      lockMsg.innerHTML = "Your leave for today has been approved. Duty tracking and alerts are paused for today.";
+    } else if (fieldDutyStatus === "LEAVE_PENDING") {
+      gpsBadge.className = "badge badge-warn";
+      gpsBadge.textContent = "Leave Pending";
+      gpsStatus.classList.add("hidden");
+      lockTitle.classList.add("hidden");
+      lockMsg.classList.remove("hidden");
+      lockMsg.innerHTML = "Your leave request for today has been submitted to your Manager. Click <strong>Check Status</strong> to refresh.";
     } else if (fieldDutyStatus === "PUNCHED_OUT") {
       try { if (window.HatvetNative && window.HatvetNative.markPunchedOutToday) window.HatvetNative.markPunchedOutToday(); } catch (e) {}
       gpsBadge.className = "badge badge-navy";
       gpsBadge.textContent = "Punched Out";
       gpsStatus.textContent = info.punchOut ? `Out: ${info.punchOut}` : "Duty completed for today";
+      gpsStatus.classList.remove("hidden");
       lockTitle.textContent = "Duty Completed for Today";
+      lockTitle.classList.remove("hidden");
       lockMsg.innerHTML = "You have already punched out for today. Your next punch-in will be available after <strong>12:00 AM</strong>, or you may click <strong>Request Re-Punch In</strong> to seek Admin approval.";
+      lockMsg.classList.remove("hidden");
     } else if (fieldDutyStatus === "RE_PUNCH_PENDING") {
       gpsBadge.className = "badge badge-warn";
       gpsBadge.textContent = "Approval Pending";
-      gpsStatus.textContent = "Waiting for Admin approval";
+      gpsStatus.classList.add("hidden");
       lockTitle.textContent = "Re-Punch In Approval Pending";
+      lockTitle.classList.remove("hidden");
       lockMsg.innerHTML = "Your re-punch in request has been submitted to the Admin. Once approved, click <strong>Check Status</strong> to proceed.";
+      lockMsg.classList.remove("hidden");
     } else if (fieldDutyStatus === "RE_PUNCH_APPROVED") {
       gpsBadge.className = "badge badge-teal";
       gpsBadge.textContent = "Re-Punch Approved";
-      gpsStatus.textContent = "Approved by Admin — Ready to Punch In";
+      gpsStatus.classList.add("hidden");
       lockTitle.textContent = "Re-Punch In Approved";
+      lockTitle.classList.remove("hidden");
       lockMsg.innerHTML = "Your re-punch in request has been approved by the Admin. Please click <strong>Re-Punch In</strong> below to resume your duty.";
+      lockMsg.classList.remove("hidden");
     } else {
       gpsBadge.className = "badge badge-warn";
       gpsBadge.textContent = "Not Punched In";
-      gpsStatus.textContent = "Punch In required to start duty";
-      lockTitle.textContent = "Punch In Required";
-      lockMsg.innerHTML = "Please click the <strong>Punch In</strong> button below to start your duty and unlock CRM modules.";
+      gpsStatus.classList.add("hidden");
+      lockTitle.classList.add("hidden");
+      lockMsg.classList.add("hidden");
     }
   }
 }
@@ -5612,30 +5646,41 @@ function handlePunchInClick() {
   }
 }
 
-async function handleMarkOnLeave() {
-  const ok = await showConfirm(
-    "Mark On Leave Today",
-    "Are you sure you want to mark yourself 'On Leave' for today? Once confirmed, Punch In will be disabled for the rest of the day.",
-    "Yes, I'm on Leave",
-    false
-  );
-  if (!ok) return;
+function handleMarkOnLeave() {
+  document.getElementById("leaveReasonInput").value = "";
+  document.getElementById("submitLeaveModal").classList.remove("hidden");
+}
+
+function closeSubmitLeaveModal() {
+  document.getElementById("submitLeaveModal").classList.add("hidden");
+}
+
+async function submitTodayLeaveRequest() {
+  const reason = document.getElementById("leaveReasonInput").value.trim();
+  if (!reason) return showToast("Please enter a reason for Leave.", true);
+
+  const btn = document.getElementById("confirmLeaveSubmitBtn");
+  btn.disabled = true;
+  btn.textContent = "Submitting...";
   try {
     const res = await apiCall({
       action: "markOnLeave",
       staffName: currentUser.name,
-      zone: activeZone
+      zone: activeZone,
+      reason
     });
     if (res && res.status === "success") {
-      try { if (window.HatvetNative && window.HatvetNative.markOnLeaveToday) window.HatvetNative.markOnLeaveToday(); } catch (e) {}
-      showToast(res.message || "Marked as On Leave for today.");
-      applyFieldDutyState("ON_LEAVE");
+      closeSubmitLeaveModal();
+      showToast(res.message || "Leave request submitted for Manager approval.");
+      applyFieldDutyState(res.dutyStatus || "LEAVE_PENDING");
     } else {
-      showToast((res && res.message) || "Could not mark leave.", true);
+      showToast((res && res.message) || "Could not submit leave request.", true);
     }
   } catch (e) {
     showToast("Please check your internet connection and try again.", true);
   }
+  btn.disabled = false;
+  btn.textContent = "Submit for Manager Approval";
 }
 
 async function handlePunchOutClick() {
@@ -5789,6 +5834,8 @@ async function loadMyTodayCalls(showFeedback = false) {
         if (showFeedback) {
           if (res.dutyStatus === "RE_PUNCH_APPROVED") showToast("Your re-punch in request has been approved. You may now click Re-Punch In.");
           else if (res.dutyStatus === "RE_PUNCH_PENDING") showToast("Your re-punch in request is still pending Admin approval.");
+          else if (res.dutyStatus === "LEAVE_PENDING") showToast("Your leave request is still pending Manager approval.");
+          else if (res.dutyStatus === "ON_LEAVE") showToast("Your leave for today has been approved.");
         }
       }
     }
@@ -7149,7 +7196,20 @@ let dcrSummaryCache = [];
           const todayStr = formatNowIST().dateStr;
           const todayApproved = upcoming.find(t => t.Date === todayStr && String(t.Status || "Approved") === "Approved");
           const tpCityVal = todayApproved ? String(todayApproved.Planned_City || "").trim() : "";
-          fieldTodayTpCity = (tpCityVal.toLowerCase() === "on leave") ? "" : tpCityVal;
+          fieldTodayTpCity = (tpCityVal.toLowerCase() === "on leave" || /\bleave\b/i.test(tpCityVal)) ? "" : tpCityVal;
+        }
+
+        function formatTpCityBadge(cityStr) {
+          const raw = String(cityStr || "").trim();
+          if (!raw) return "-";
+          if (raw.toLowerCase() === "on leave" || raw.toLowerCase() === "leave") {
+            return '<span class="badge badge-warn">Leave</span>';
+          }
+          const m = raw.match(/^(.*?)\s*-\s*leave$/i);
+          if (m && m[1]) {
+            return `<span class="badge badge-navy">${escHtml(m[1].trim())}</span> <span class="badge badge-warn">Leave</span>`;
+          }
+          return `<span class="badge badge-navy">${escHtml(raw)}</span>`;
         }
 
         upBody.innerHTML = upcoming.length
@@ -7158,9 +7218,15 @@ let dcrSummaryCache = [];
               const devSt = String(t.Deviation_Status || "");
               const stCls = st === "Approved" ? "badge-teal" : st === "Rejected" ? "badge-danger" : "badge-warn";
               const stLabel = st === "Pending" ? "Pending (Manager)" : st;
+              const isLeaveApproved = (devSt === "Approved Leave") || (st === "Approved" && /\bleave\b/i.test(String(t.Planned_City || "")));
+              const isLeavePending = (devSt === "Pending Leave");
 
               let extraBadge = "";
-              if (st === "Approved" && devSt === "Pending") {
+              if (isLeavePending) {
+                extraBadge = `<div style="margin-top:4px;"><span class="badge badge-warn">Leave Pending (Manager)</span></div>`;
+              } else if (devSt === "Rejected Leave") {
+                extraBadge = `<div style="margin-top:4px;"><span class="badge badge-danger">Leave Rejected</span></div>`;
+              } else if (st === "Approved" && devSt === "Pending") {
                 extraBadge = `<div style="margin-top:4px;"><span class="badge badge-warn">Deviation Pending &rarr; ${escHtml(t.Deviation_City || "")}</span></div>`;
               } else if (st === "Approved" && devSt === "Rejected") {
                 extraBadge = `<div style="margin-top:4px;"><span class="badge badge-danger">Deviation Rejected</span></div>`;
@@ -7168,7 +7234,11 @@ let dcrSummaryCache = [];
 
               let actionHtml = "";
               if (isField) {
-                if (st === "Approved") {
+                if (isLeavePending) {
+                  actionHtml = `<span style="font-size:11.5px;color:#92400E;font-weight:600;">Leave Pending</span>`;
+                } else if (isLeaveApproved) {
+                  actionHtml = `<span style="font-size:11.5px;color:var(--muted);font-weight:600;">On Leave</span>`;
+                } else if (st === "Approved") {
                   if (devSt === "Pending") {
                     actionHtml = `<span style="font-size:11.5px;color:#92400E;font-weight:600;">Deviation Pending</span>`;
                   } else {
@@ -7182,7 +7252,7 @@ let dcrSummaryCache = [];
               return `
                 <tr>
                   <td style="white-space:nowrap;"><strong>${escHtml(t.Date)}</strong></td>
-                  <td><span class="badge badge-navy">${escHtml(t.Planned_City)}</span></td>
+                  <td>${formatTpCityBadge(t.Planned_City)}</td>
                   <td>${escHtml(t.Remarks || "-")}</td>
                   <td><span class="badge ${stCls}">${escHtml(stLabel)}</span>${extraBadge}</td>
                   ${isField ? `<td style="white-space:nowrap;">${actionHtml}</td>` : ""}
@@ -7348,16 +7418,28 @@ let dcrSummaryCache = [];
         if (tbody) {
           tbody.innerHTML = list.length
             ? list.map((r, idx) => {
+                const isLeaveReq = (r.Request_Type === "Leave Request");
                 const isDev = (r.Request_Type === "TP Deviation");
-                const typeBadge = isDev
-                  ? '<span class="badge badge-warn">TP Deviation</span>'
-                  : '<span class="badge badge-teal">New TP</span>';
-                const cityDisplay = isDev
-                  ? `<span style="text-decoration:line-through;color:var(--muted);">${escHtml(r.Planned_City || "-")}</span> &rarr; <span class="badge badge-teal">${escHtml(r.Deviation_City || "-")}</span>`
-                  : `<span class="badge badge-teal">${escHtml(r.Planned_City || "-")}</span>`;
-                const reasonDisplay = isDev
-                  ? `<strong>Reason:</strong> ${escHtml(r.Deviation_Reason || "-")}`
+                const typeBadge = isLeaveReq
+                  ? '<span class="badge badge-danger">Leave Request</span>'
+                  : isDev
+                    ? '<span class="badge badge-warn">TP Deviation</span>'
+                    : '<span class="badge badge-teal">New TP</span>';
+
+                let cityDisplay = `<span class="badge badge-teal">${escHtml(r.Planned_City || "-")}</span>`;
+                if (isLeaveReq) {
+                  const orig = String(r.Planned_City || "").trim();
+                  cityDisplay = (!orig || orig.toLowerCase() === "on leave")
+                    ? '<span class="badge badge-warn">On Leave</span>'
+                    : `<span class="badge badge-navy">${escHtml(orig)}</span> <span class="badge badge-warn">Leave</span>`;
+                } else if (isDev) {
+                  cityDisplay = `<span style="text-decoration:line-through;color:var(--muted);">${escHtml(r.Planned_City || "-")}</span> &rarr; <span class="badge badge-teal">${escHtml(r.Deviation_City || "-")}</span>`;
+                }
+
+                const reasonDisplay = (isLeaveReq || isDev)
+                  ? `<strong>Reason:</strong> ${escHtml(r.Deviation_Reason || r.Remarks || "-")}`
                   : escHtml(r.Remarks || "-");
+
                 return `
                   <tr>
                     <td>${escHtml(r.Created_At || "-")}</td>
@@ -7384,15 +7466,32 @@ let dcrSummaryCache = [];
       selectedPendingTp = r;
       ensureTpCityDatalist();
 
+      const isLeaveReq = (r.Request_Type === "Leave Request");
       const isDev = (r.Request_Type === "TP Deviation");
       const devBanner = document.getElementById("appTpDevBanner");
+      const dateInp = document.getElementById("appTpDate");
+      const cityInp = document.getElementById("appTpCity");
+      const remInp = document.getElementById("appTpRemarks");
+
       document.getElementById("appTpMeta").textContent = `Staff: ${r.Staff_Name} | Zone: ${r.Zone} | Submitted on ${r.Created_At}`;
-      document.getElementById("appTpDate").value = indianToIsoDate(r.Date);
-      document.getElementById("appTpCity").value = isDev ? (r.Deviation_City || "") : (r.Planned_City || "");
-      document.getElementById("appTpRemarks").value = r.Remarks || "";
+      dateInp.value = indianToIsoDate(r.Date);
+      cityInp.value = isDev ? (r.Deviation_City || "") : (r.Planned_City || "");
+      remInp.value = isLeaveReq ? (r.Deviation_Reason || r.Remarks || "") : (r.Remarks || "");
+
+      dateInp.disabled = isLeaveReq;
+      cityInp.disabled = isLeaveReq;
 
       if (devBanner) {
-        if (isDev) {
+        if (isLeaveReq) {
+          const orig = String(r.Planned_City || "").trim();
+          const resultText = (!orig || orig.toLowerCase() === "on leave") ? "On Leave" : `${orig} - Leave`;
+          devBanner.innerHTML = `
+            <strong>Leave Approval Request</strong><br/>
+            TP Entry After Approval: <strong>${escHtml(resultText)}</strong><br/>
+            Reason: ${escHtml(r.Deviation_Reason || r.Remarks || "-")}
+          `;
+          devBanner.classList.remove("hidden");
+        } else if (isDev) {
           devBanner.innerHTML = `
             <strong>TP Deviation Request</strong><br/>
             Original Planned City: <strong>${escHtml(r.Planned_City || "-")}</strong> &rarr; Requested City: <strong>${escHtml(r.Deviation_City || "-")}</strong><br/>
@@ -7404,8 +7503,8 @@ let dcrSummaryCache = [];
         }
       }
 
-      document.getElementById("confirmApproveTpBtn").textContent = isDev ? "Approve Deviation" : "Approve Tour Plan";
-      document.getElementById("confirmRejectTpBtn").textContent = isDev ? "Reject Deviation" : "Reject";
+      document.getElementById("confirmApproveTpBtn").textContent = isLeaveReq ? "Approve Leave" : (isDev ? "Approve Deviation" : "Approve Tour Plan");
+      document.getElementById("confirmRejectTpBtn").textContent = isLeaveReq ? "Reject Leave" : (isDev ? "Reject Deviation" : "Reject");
       document.getElementById("approveTpModal").classList.remove("hidden");
     }
 
@@ -7415,15 +7514,16 @@ let dcrSummaryCache = [];
 
     async function confirmApproveTourPlan() {
       if (!selectedPendingTp) return;
+      const isLeaveReq = (selectedPendingTp.Request_Type === "Leave Request");
+      const isDev = (selectedPendingTp.Request_Type === "TP Deviation");
       const tourDate = document.getElementById("appTpDate").value;
       const plannedCity = document.getElementById("appTpCity").value.trim();
       const remarks = document.getElementById("appTpRemarks").value.trim();
 
-      if (!tourDate || !plannedCity) {
+      if (!isLeaveReq && (!tourDate || !plannedCity)) {
         return showToast("Tour Date and Planned City cannot be empty.", true);
       }
 
-      const isDev = (selectedPendingTp.Request_Type === "TP Deviation");
       const btn = document.getElementById("confirmApproveTpBtn");
       btn.disabled = true;
       btn.textContent = "Approving...";
@@ -7442,23 +7542,26 @@ let dcrSummaryCache = [];
           showToast(res.message);
           loadPendingTourPlans();
         } else {
-          showToast((res && res.message) || "Failed to approve Tour Plan.", true);
+          showToast((res && res.message) || "Failed to approve.", true);
         }
       } catch (e) {
-        showToast("Server error approving Tour Plan.", true);
+        showToast("Server error during approval.", true);
       }
       btn.disabled = false;
-      btn.textContent = isDev ? "Approve Deviation" : "Approve Tour Plan";
+      btn.textContent = isLeaveReq ? "Approve Leave" : (isDev ? "Approve Deviation" : "Approve Tour Plan");
     }
 
     async function confirmRejectTourPlan() {
       if (!selectedPendingTp) return;
+      const isLeaveReq = (selectedPendingTp.Request_Type === "Leave Request");
       const isDev = (selectedPendingTp.Request_Type === "TP Deviation");
       const ok = await showConfirm(
-        isDev ? "Reject TP Deviation" : "Reject Tour Plan",
-        isDev
-          ? `Reject TP Deviation request for "${selectedPendingTp.Staff_Name}" (${selectedPendingTp.Date})?`
-          : `Reject Tour Plan for "${selectedPendingTp.Staff_Name}" (${selectedPendingTp.Date})?`,
+        isLeaveReq ? "Reject Leave Request" : (isDev ? "Reject TP Deviation" : "Reject Tour Plan"),
+        isLeaveReq
+          ? `Reject Leave request for "${selectedPendingTp.Staff_Name}" (${selectedPendingTp.Date})?`
+          : isDev
+            ? `Reject TP Deviation request for "${selectedPendingTp.Staff_Name}" (${selectedPendingTp.Date})?`
+            : `Reject Tour Plan for "${selectedPendingTp.Staff_Name}" (${selectedPendingTp.Date})?`,
         "Reject",
         true
       );
@@ -7481,7 +7584,7 @@ let dcrSummaryCache = [];
           showToast((res && res.message) || "Failed to reject.", true);
         }
       } catch (e) {
-        showToast("Server error rejecting Tour Plan.", true);
+        showToast("Server error rejecting request.", true);
       }
       btn.disabled = false;
     }
