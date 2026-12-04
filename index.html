@@ -1473,11 +1473,11 @@
               <svg class="svg-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
-              <span id="gpsBadge" class="badge badge-warn" style="font-size:19px;padding:7px 20px;font-weight:700;">Punch In Required</span>
-              <span id="gpsStatus" class="hidden" style="font-size:12.5px;color:var(--muted);"></span>
+              <span id="gpsBadge" class="badge badge-warn hidden" style="font-size:15px;padding:6px 16px;font-weight:700;"></span>
+              <span id="gpsStatus" class="hidden" style="font-size:12px;color:var(--muted);"></span>
             </div>
             <h3 id="dutyLockTitle" class="hidden" style="margin:6px 0 0;color:var(--navy);font-size:19px;"></h3>
-            <p id="dutyLockMsg" class="hidden" style="margin:0;max-width:340px;font-size:13px;color:var(--muted);line-height:1.5;"></p>
+            <p id="dutyLockMsg" style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;">Punch-in is required to access all CRM modules.</p>
             <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:12px;">
               <button id="punchInBtn" class="btn-teal" style="padding:13px 18px;font-size:15px;border-radius:10px;box-shadow:0 6px 16px rgba(13,148,136,0.28);" onclick="handlePunchInClick()">Punch In</button>
               <button id="markLeaveBtn" class="btn-outline hidden" style="padding:11px 16px;border-color:#D97706;color:#92400E;background:#FEF3C7;border-radius:10px;" onclick="handleMarkOnLeave()">Submit Leave</button>
@@ -5624,11 +5624,11 @@ function applyFieldDutyState(status, info = {}) {
       lockMsg.innerHTML = "Your re-punch in request has been approved by the Admin. Please click <strong>Re-Punch In</strong> below to resume your duty.";
       lockMsg.classList.remove("hidden");
     } else {
-      gpsBadge.className = "badge badge-warn";
-      gpsBadge.textContent = "Punched In Required";
+      gpsBadge.className = "badge badge-warn hidden";
       gpsStatus.classList.add("hidden");
       lockTitle.classList.add("hidden");
-      lockMsg.classList.add("hidden");
+      lockMsg.textContent = "Punch in is required to access all CRM modules.";
+      lockMsg.classList.remove("hidden");
     }
   }
 }
