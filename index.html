@@ -2685,7 +2685,7 @@
     // ============================================================
     // GOOGLE APPS SCRIPT WEB APP URL
     // ============================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbzLQllOY1zYQ72bs7dRKKO2ssPpGOTZGoJ_C5SczZOWquNQE-3l9qOdmHkL_h_t5gsx/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxJ6_Drk6eeWXx8FEZjVvyGctWMtKcKxTjLM1c3_4kVWr9lMe0bOjMmVHS4H24SGHTQ/exec";
 
     const MAP_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
     const MAP_ATTRIBUTION = "Tiles &copy; Esri";
@@ -2723,7 +2723,7 @@
     let currentPage = 1;
     const PAGE_SIZE = 24;
 
-    let adminCache = { attendance: [], todayCallsSummary: [], interactions: [], txns: [], stats: {}, users: [] };
+	let adminCache = { attendance: [], officeAttendance: [], todayCallsSummary: [], interactions: [], txns: [], stats: {}, users: [] };
     let pendingCache = [];
     let selectedPendingReq = null;
     let selectedDoc = null;
@@ -2941,7 +2941,7 @@ async function doLogin() {
       const isBilling = (currentUser.role === "Billing");
       const isOffice = (currentUser.role === "Office Staff");
 
-      document.getElementById("exportReportBtn").classList.toggle("hidden", isField);
+      document.getElementById("exportReportBtn").classList.toggle("hidden", isField || isOffice);
       document.getElementById("attReportCard").classList.toggle("hidden", !isAdmin);
       const dcrCard = document.getElementById("dcrReportCard");
       if (dcrCard) dcrCard.classList.toggle("hidden", !isAdmin);
@@ -3078,7 +3078,7 @@ async function doLogin() {
         loadCloseLedgerRequests();
         loadPendingGPS();
 	loadPendingTourPlans();
-        if (currentUser.role === "Admin") loadRePunchRequests();
+        if (currentUser.role === "Manager" || currentUser.role === "Admin") loadRePunchRequests();
       } else if (isBilling) {
         loadDoctors();
         loadPendingDoctors("approval");
@@ -3156,7 +3156,7 @@ async function doLogin() {
           loadPendingGPS();
 	  loadPendingTourPlans();
         }
-        if (currentUser.role === "Admin") loadRePunchRequests();
+        if (currentUser.role === "Manager" || currentUser.role === "Admin") loadRePunchRequests();
       }
       if (modId === "modClosedLedgers") loadClosedLedgers();
       if (modId === "modTourPlan") initTourPlanModule();
@@ -3191,7 +3191,7 @@ async function doLogin() {
         loadPendingGPS();
 	loadPendingTourPlans();
       }
-      if (currentUser.role === "Admin") loadRePunchRequests();
+      if (currentUser.role === "Manager" || currentUser.role === "Admin") loadRePunchRequests();
     }
 
     function refreshAllData() {
@@ -3437,7 +3437,7 @@ async function doLogin() {
       if (elTp) elTp.classList.toggle("hidden", !isMgr);
       if (elClose) elClose.classList.toggle("hidden", !isMgr);
       if (elGps) elGps.classList.toggle("hidden", !isMgr);
-      if (elRePunch) elRePunch.classList.toggle("hidden", !isStrictAdmin);
+      if (elRePunch) elRePunch.classList.toggle("hidden", !isMgr);
     }
 
     function updateApprovalBadges() {
@@ -4010,6 +4010,7 @@ async function doLogin() {
         const res = await apiCall({ action: "getAdminData", zone: activeZone });
         adminCache = {
           attendance: res.attendance || [],
+          officeAttendance: res.officeAttendance || [],
           todayCallsSummary: res.todayCallsSummary || [],
           interactions: res.interactions || [],
           txns: res.txns || [],
@@ -4065,11 +4066,18 @@ async function doLogin() {
         if (key) attMap[key] = a;
       });
 
+      const officeAttMap = {};
+      (adminCache.officeAttendance || []).forEach(o => {
+        const key = String(o.Staff_Name || "").trim().toLowerCase();
+        if (key) officeAttMap[key] = o;
+      });
+
       const zNorm = String(activeZone || "").trim().toLowerCase();
       const staffMap = {};
 
       (adminCache.users || []).forEach(u => {
-        if (String(u.Role || "").trim().toLowerCase() !== "field staff") return;
+        const rNorm = String(u.Role || "").trim().toLowerCase();
+        if (rNorm !== "field staff" && rNorm !== "office staff") return;
         const allowed = String(u.Allowed_Zones || "").split(",").map(s => s.trim()).filter(Boolean);
         const allowedNorm = allowed.map(s => s.toLowerCase());
         if (activeZone !== "ALL" && !allowedNorm.includes("all") && !allowedNorm.includes(zNorm)) return;
@@ -4078,6 +4086,7 @@ async function doLogin() {
         const key = name.toLowerCase();
         staffMap[key] = {
           name,
+          isOffice: (rNorm === "office staff"),
           zone: activeZone !== "ALL" ? activeZone : (allowed.join(", ") || "-")
         };
       });
@@ -4087,69 +4096,102 @@ async function doLogin() {
         if (!name) return;
         const key = name.toLowerCase();
         if (!staffMap[key]) {
-          staffMap[key] = { name, zone: String(a.Zone || "-").trim() };
+          staffMap[key] = { name, isOffice: false, zone: String(a.Zone || "-").trim() };
+        }
+      });
+
+      (adminCache.officeAttendance || []).forEach(o => {
+        const name = String(o.Staff_Name || "").trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        if (!staffMap[key]) {
+          staffMap[key] = { name, isOffice: true, zone: String(o.Zone || "-").trim() };
         }
       });
 
       const dashAttRows = Object.keys(staffMap).map(key => {
         const u = staffMap[key];
-        const a = attMap[key];
         let status = "Inactive";
         let badgeCls = "badge-danger";
         let order = 4;
         let inVal = "-";
         let outVal = "-";
-        let zoneVal = u.zone;
-	let workCityVal = a ? (String(a.Work_City || "").trim() || "-") : "-";
+        let workCityVal = u.isOffice ? "Office" : "-";
 
-        if (a) {
-          zoneVal = a.Zone || zoneVal;
-          const pIn = String(a.Punch_In || "").trim();
-          const pOut = String(a.Punch_Out || "").trim();
-          if (pIn.toUpperCase() === "ON LEAVE") {
-            status = "Leave";
-            badgeCls = "badge-warn";
-            order = 3;
-          } else if (pIn && !pOut) {
-            status = "Active";
-            badgeCls = "badge-teal";
-            order = 1;
-            inVal = pIn;
-          } else if (pIn && pOut) {
-            status = "Punched Out";
-            badgeCls = "badge-navy";
-            order = 2;
-            inVal = pIn;
-            outVal = pOut;
+        if (u.isOffice) {
+          const o = officeAttMap[key];
+          if (o) {
+            const lIn = String(o.Login_Time || "").trim();
+            const lOut = String(o.Logout_Time || "").trim();
+            if (lIn && !lOut) {
+              status = "Active";
+              badgeCls = "badge-teal";
+              order = 1;
+              inVal = lIn;
+            } else if (lIn && lOut) {
+              status = "Logged Out";
+              badgeCls = "badge-navy";
+              order = 2;
+              inVal = lIn;
+              outVal = lOut;
+            }
+          }
+        } else {
+          const a = attMap[key];
+          if (a) {
+            workCityVal = String(a.Work_City || "").trim() || "-";
+            const pIn = String(a.Punch_In || "").trim();
+            const pOut = String(a.Punch_Out || "").trim();
+            if (pIn.toUpperCase() === "ON LEAVE") {
+              status = "Leave";
+              badgeCls = "badge-warn";
+              order = 3;
+            } else if (pIn && !pOut) {
+              status = "Active";
+              badgeCls = "badge-teal";
+              order = 1;
+              inVal = pIn;
+            } else if (pIn && pOut) {
+              status = "Punched Out";
+              badgeCls = "badge-navy";
+              order = 2;
+              inVal = pIn;
+              outVal = pOut;
+            }
           }
         }
-        return { name: u.name, status, badgeCls, order, workCity: workCityVal, inVal, outVal };
+        return { name: u.name, isOffice: u.isOffice, status, badgeCls, order, workCity: workCityVal, inVal, outVal };
       }).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 
       document.getElementById("dashAttBody").innerHTML = dashAttRows.length
         ? dashAttRows.map(r => `
             <tr>
-              <td><strong>${escHtml(r.name)}</strong></td>
+              <td><strong>${escHtml(r.name)}</strong>${r.isOffice ? ' <span style="font-size:10.5px;color:var(--muted);">(BDM)</span>' : ''}</td>
               <td><span class="badge ${r.badgeCls}">${escHtml(r.status)}</span></td>
               <td>${escHtml(r.workCity)}</td>
               <td>${escHtml(r.inVal)}</td>
               <td>${escHtml(r.outVal)}</td>
             </tr>
           `).join("")
-        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No field staff found.</td></tr>';
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No staff records found.</td></tr>';
 
       const dashCallsEl = document.getElementById("dashCallsBody");
       if (dashCallsEl) {
         const callsList = adminCache.todayCallsSummary || [];
         dashCallsEl.innerHTML = callsList.length
-          ? callsList.map(c => `
-              <tr>
-                <td><strong>${escHtml(c.Staff_Name)}</strong></td>
-                <td><span class="badge badge-navy">${escHtml(c.Work_City || "-")}</span></td>
-                <td><span class="badge badge-teal">${escHtml(c.Calls)}</span></td>
-                <td><strong>${escHtml(Number(c.KM || 0).toFixed(1))} km</strong></td>
-              </tr>
-            `).join("")
+          ? callsList.map(c => {
+              const isOfficeCall = String(c.Staff_Type || "").trim().toLowerCase() === "office staff";
+              const cityLabel = isOfficeCall ? "Office" : (c.Work_City || "-");
+              const kmLabel = isOfficeCall ? "-" : `${Number(c.KM || 0).toFixed(1)} km`;
+              return `
+                <tr>
+                  <td><strong>${escHtml(c.Staff_Name)}</strong>${isOfficeCall ? ' <span style="font-size:10.5px;color:var(--muted);">(BDM)</span>' : ''}</td>
+                  <td><span class="badge badge-navy">${escHtml(cityLabel)}</span></td>
+                  <td><span class="badge badge-teal">${escHtml(c.Calls)}</span></td>
+                  <td><strong>${escHtml(kmLabel)}</strong></td>
+                </tr>
+              `;
+            }).join("")
           : '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No calls logged today.</td></tr>';
       }
 
@@ -5427,8 +5469,8 @@ async function submitRePunchRequest() {
 }
 
 async function loadRePunchRequests() {
-  const isStrictAdmin = (currentUser && currentUser.role === "Admin");
-  if (!isStrictAdmin) {
+  const isMgr = (currentUser && (currentUser.role === "Manager" || currentUser.role === "Admin"));
+  if (!isMgr) {
     approvalCounts.rePunch = 0;
     updateApprovalBadges();
     return;
@@ -6452,6 +6494,7 @@ const staffPinIcon = L.divIcon({
     }
 
     async function exportReport() {
+      if (currentUser && currentUser.role === "Office Staff") return showToast("Export is not permitted for this report.", true);
       showToast("Generating doctors report...");
       try {
         const res = await apiCall({ action: "getExportReport", zone: activeZone });
@@ -6504,6 +6547,16 @@ const staffPinIcon = L.divIcon({
           fieldStaffNames.map(name => `<option value="${escHtml(name)}">${escHtml(name)}</option>`).join("");
       } else {
         staffWrap.classList.add("hidden");
+      }
+
+	const isBdmDocViewOnly = (currentUser && currentUser.role === "Office Staff" && type === "doctors");
+      const expBtn = document.getElementById("confirmDateExportBtn");
+      if (expBtn) expBtn.classList.toggle("hidden", isBdmDocViewOnly);
+      const subEl = document.getElementById("dateExportSub");
+      if (subEl) {
+        subEl.textContent = isBdmDocViewOnly
+          ? "View-only access: Preview report data below (export disabled)."
+          : "Preview report data below and download CSV when required.";
       }
 
       document.getElementById("dateExportModal").classList.remove("hidden");
@@ -6805,6 +6858,9 @@ let dcrSummaryCache = [];
     }
 
     function runDateExport() {
+      if (currentUser && currentUser.role === "Office Staff" && pendingExportType === "doctors") {
+        return showToast("Export is not permitted for this report.", true);
+      }
       const rows = reportPreviewCache || [];
       if (!rows.length) {
         return showToast("No records loaded to export. Please click View Report first.", true);
